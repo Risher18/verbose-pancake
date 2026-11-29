@@ -1,0 +1,313 @@
+{
+  "version": 4,
+  "identity_fields": [
+    "grade",
+    "major",
+    "college",
+    "degree"
+  ],
+  "events": {
+    "mcm_select": {
+      "name": "数学建模校内选拔",
+      "action_name": "报名院内选拔",
+      "aliases": [
+        "数学建模",
+        "数模",
+        "校内选拔",
+        "院内选拔"
+      ],
+      "strong_aliases": [],
+      "priority": 20
+    },
+    "mcm_final": {
+      "name": "国赛正式报名",
+      "action_name": "提交国赛正式材料",
+      "aliases": [
+        "国赛"
+      ],
+      "strong_aliases": [
+        "正式报名"
+      ],
+      "priority": 10
+    },
+    "minor": {
+      "name": "辅修专业申请",
+      "action_name": "提交辅修专业申请",
+      "aliases": [
+        "辅修"
+      ],
+      "strong_aliases": [],
+      "priority": 0
+    },
+    "scholarship": {
+      "name": "奖学金评定",
+      "action_name": "提交奖学金申请材料",
+      "aliases": [
+        "奖学金"
+      ],
+      "strong_aliases": [],
+      "priority": 0
+    },
+    "advisor": {
+      "name": "导师组简历",
+      "action_name": "把简历发给导师",
+      "aliases": [
+        "进组"
+      ],
+      "require_all": [
+        "简历",
+        "导师"
+      ],
+      "strong_aliases": [],
+      "priority": 0
+    },
+    "challenge_cup": {
+      "name": "挑战杯院内选拔",
+      "action_name": "提交挑战杯调研报告",
+      "aliases": [
+        "挑战杯",
+        "课外学术科技作品"
+      ],
+      "strong_aliases": [],
+      "priority": 30
+    },
+    "dachuang": {
+      "name": "大创项目申报",
+      "action_name": "提交大创立项申请书",
+      "aliases": [
+        "大创",
+        "创新创业训练计划"
+      ],
+      "strong_aliases": [],
+      "priority": 30
+    },
+    "cet": {
+      "name": "四六级考试报名",
+      "action_name": "完成四六级报名缴费",
+      "aliases": [
+        "四六级",
+        "CET-4",
+        "CET-6",
+        "大学英语四六级"
+      ],
+      "strong_aliases": [],
+      "priority": 30
+    },
+    "lanqiao": {
+      "name": "蓝桥杯报名",
+      "action_name": "提交蓝桥杯报名",
+      "aliases": [
+        "蓝桥杯"
+      ],
+      "strong_aliases": [],
+      "priority": 30
+    },
+    "internet_plus": {
+      "name": "互联网+大赛报名",
+      "action_name": "提交互联网+项目材料",
+      "aliases": [
+        "互联网+",
+        "互联网＋"
+      ],
+      "strong_aliases": [],
+      "priority": 30
+    },
+    "volunteer": {
+      "name": "志愿服务时长认定",
+      "action_name": "提交志愿服务时长认定",
+      "aliases": [
+        "志愿服务",
+        "志愿时长"
+      ],
+      "strong_aliases": [],
+      "priority": 25
+    }
+  },
+  "noise": {
+    "keywords": [
+      "招新",
+      "自提"
+    ],
+    "sources": [
+      "二手交易"
+    ]
+  },
+  "confirmed_edges": [
+    {
+      "source": "mcm_select",
+      "target": "mcm_final",
+      "rule_id": "R-EDGE-001",
+      "evidence_notice": "n3",
+      "quote": "须先通过院内选拔（附件一），方可提交国赛正式材料"
+    }
+  ],
+  "source_authority": {
+    "college_site": 3,
+    "jwc_html": 3,
+    "college_pdf": 3,
+    "qq_group": 1,
+    "wechat_public": 1
+  },
+  "default_source_authority": 1,
+  "rules": {
+    "R-NORM-001": "HTML 表格还原：</td><td> 换冒号，</tr> 换行，再去标签",
+    "R-FILTER-001": "噪声词或噪声来源命中，进 filtered 桶",
+    "R-MERGE-003": "按事件 id 归并通知，三桶互不混",
+    "R-MERGE-004": "同一段文字命中多个项目时，按 priority 取，校内选拔高于国赛正式报名",
+    "R-DATE-001": "ISO 日期：2026-11-23 23:59 为分钟精度，2026-11-23 为日精度",
+    "R-DATE-002": "斜杠日期：11/20 17:00 为分钟精度",
+    "R-DATE-003": "中文日期：11月20日 / 11月20号 为日精度",
+    "R-DATE-004": "相对星期：本周五 / 这周五 / 下周一，过去日期加 7 天",
+    "R-DATE-005": "本周内：不给具体日期，标 soft",
+    "R-DATE-006": "日精度存当日 00:00，显示注明按当日结束处理，算剩余天数时按 23:59",
+    "R-CONFLICT-001": "同一事件多条截止：精确度优先",
+    "R-CONFLICT-002": "精确度相同：来源权威优先",
+    "R-CONFLICT-003": "前两项相同：发布时间较新者优先",
+    "R-EDGE-001": "n3 显式语句：数学建模校内选拔阻断国赛正式报名（人工确认）",
+    "R-COND-001": "mcm_select:team 队伍 3 人且含 1 名数学类队员",
+    "R-COND-002": "minor:prereq 先修课程齐全",
+    "R-COND-003": "mcm_final:proof 学校选拔通过证明",
+    "R-COND-004": "minor:no_fail 已修课程无不及格",
+    "R-COND-005": "scholarship:no_fail 上一学年无挂科记录",
+    "R-COND-006": "scholarship:rank 综合测评排名前 30%",
+    "R-ACTION-001": "每个非 met 条件生成一个解堵步骤：unknown 用「确认：」，unmet 用「补齐：」",
+    "R-ACTION-002": "每个事件生成一个提交步骤，动作名取事件登记的具体动词",
+    "R-ACTION-003": "解堵步骤截止 = 事件截止前 1 天，due_from=derived",
+    "R-ACTION-004": "提交步骤 blocked_by = 本事件所有解堵步骤 + 上游事件的提交步骤",
+    "R-ACTION-005": "proof 类解堵步骤额外等待上游事件提交步骤",
+    "R-RANK-001": "四泳道判定，顺序固定；阈值比较用精确天数，不取整",
+    "R-RANK-002": "加法排序分；剩余天数用 deadline_end 精确值，soft 当 99 天；取整只在展示层",
+    "R-RANK-003": "下游步数 = 传递闭包里被该步直接或间接阻塞的步数",
+    "R-ACTION-006": "不可补救条件（已挂科、年级不符、已截止）不生成解堵步骤；unmet 标不可行，unknown 标待核",
+    "R-ACTION-007": "可补救条件（补材料、找队友、问教务、补修）才生成解堵步骤"
+  },
+  "condition_templates": [
+    {
+      "rule": "R-COND-001",
+      "subject": "mcm_select:team",
+      "event": "mcm_select",
+      "label": "3 人一组，须含 1 名数学类队员",
+      "action_label": "3人一组，须含数学类队员",
+      "pattern": "3\\s*人一组，须含\\s*1\\s*名数学类队员",
+      "predicate": "team_has_math_member",
+      "fields": [
+        "team"
+      ],
+      "missing_label": "队伍成员与专业方向",
+      "params": {
+        "size": 3,
+        "math_members": 1
+      },
+      "repairable": true,
+      "resolver": "team"
+    },
+    {
+      "rule": "R-COND-003",
+      "subject": "mcm_final:proof",
+      "event": "mcm_final",
+      "label": "需学校选拔通过证明",
+      "action_label": "选拔通过证明",
+      "pattern": "需提交学校选拔通过证明",
+      "predicate": "non_empty",
+      "fields": [
+        "selection_proof"
+      ],
+      "missing_label": "学校选拔通过证明",
+      "params": {},
+      "waits_for_upstream": true,
+      "repairable": true,
+      "resolver": "proof"
+    },
+    {
+      "rule": "R-COND-002",
+      "subject": "minor:prereq",
+      "event": "minor",
+      "label": "先修课程：程序设计基础、数据结构、线性代数",
+      "action_label": "先修课程",
+      "pattern": "先修要求：[^\\n]+",
+      "predicate": "set_contains_all",
+      "fields": [
+        "completed_courses"
+      ],
+      "missing_label": "已修课程清单",
+      "params": {
+        "required": [
+          "程序设计基础",
+          "数据结构",
+          "线性代数"
+        ],
+        "min_courses": 6
+      },
+      "repairable": true,
+      "resolver": "course_set"
+    },
+    {
+      "rule": "R-COND-004",
+      "subject": "minor:no_fail",
+      "event": "minor",
+      "label": "已修课程无不及格",
+      "action_label": "已修课程成绩",
+      "pattern": "已修课程无不及格",
+      "predicate": "all_gte",
+      "fields": [
+        "transcript"
+      ],
+      "missing_label": "已修课程成绩单",
+      "params": {
+        "min": 60,
+        "min_courses": 6
+      },
+      "repairable": false,
+      "resolver": "course_scores"
+    },
+    {
+      "rule": "R-COND-005",
+      "subject": "scholarship:no_fail",
+      "event": "scholarship",
+      "label": "上一学年无挂科记录",
+      "action_label": "上一学年成绩",
+      "pattern": "上一学年无挂科记录",
+      "predicate": "all_gte",
+      "fields": [
+        "transcript"
+      ],
+      "missing_label": "上一学年成绩单",
+      "params": {
+        "min": 60,
+        "min_courses": 6
+      },
+      "repairable": false,
+      "resolver": "course_scores"
+    },
+    {
+      "rule": "R-COND-006",
+      "subject": "scholarship:rank",
+      "event": "scholarship",
+      "label": "综合测评排名前 30%",
+      "action_label": "综合测评排名前30%",
+      "pattern": "综合测评排名前\\s*30\\s*%",
+      "predicate": "rank_lte",
+      "fields": [
+        "rank"
+      ],
+      "missing_label": "综合测评排名",
+      "params": {
+        "max": 30
+      },
+      "repairable": true,
+      "resolver": "rank"
+    }
+  ],
+  "condition_clues": [],
+  "ranking": {
+    "today_days": 2,
+    "week_days": 8,
+    "submission_days": 4,
+    "unknown_today_days": 4,
+    "soft_days": 99,
+    "base": 12,
+    "urgency_factor": 1.6,
+    "downstream_weight": 9,
+    "gap_bonus": 4
+  }
+}

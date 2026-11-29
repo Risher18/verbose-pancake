@@ -1,0 +1,21 @@
+data/samples/ 里的原始输入
+====================================
+
+comprehensive_notice.txt
+  一份「繁杂」的学院综合通知（多条款、有先后依赖、夹着无关内容）。
+  用途：压测感知与归并（perceive_schedule.py / ai_test.py 用它）。
+
+课表_规范长表.csv
+  教务系统导出的本学期课表原始文件（238 行，UTF-8 带 BOM）。
+  表头：周次,星期,节次,时间,课程,地点,教师
+  用途：data/timetable.json 的来源。
+
+  转换过程：timetable.parse_table() 按表头取列 →
+  节次换算成时间（用 timetable.PERIODS 的作息表）→
+  按（星期, 时间, 课程）去重（同一节课在 3–18 周各出现一次）→
+  得到 25 节，写入 data/timetable.json。
+
+  复现方式（在 project 目录下）：
+    python -c "import timetable, pathlib, json; items = timetable.parse_table(pathlib.Path('data/samples/课表_规范长表.csv').read_text('utf-8-sig')); print(len(items), '节')"
+
+  这份文件原样保留，不做修改 —— 它是「25 节课从哪来」的证据。

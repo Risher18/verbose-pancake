@@ -1,0 +1,265 @@
+[
+    {
+        "id":  "p01",
+        "dim":  "学业",
+        "claim":  "工程制图 78 分",
+        "status":  "evidenced",
+        "payload":  {
+                        "term":  "2024-2025-2",
+                        "score":  78,
+                        "name":  "工程制图",
+                        "kind":  "course"
+                    },
+        "evidence":  [
+                         {
+                             "kind":  "成绩单",
+                             "ref":  "教务系统导出 2024-2025-2",
+                             "date":  "2026-07-10"
+                         }
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p02",
+        "dim":  "学业",
+        "claim":  "理论力学 85 分",
+        "status":  "evidenced",
+        "payload":  {
+                        "term":  "2024-2025-1",
+                        "score":  85,
+                        "name":  "理论力学",
+                        "kind":  "course"
+                    },
+        "evidence":  [
+                         {
+                             "kind":  "成绩单",
+                             "ref":  "教务系统导出 2024-2025-1",
+                             "date":  "2026-07-10"
+                         }
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p03",
+        "dim":  "学业",
+        "claim":  "材料力学 81 分",
+        "status":  "evidenced",
+        "payload":  {
+                        "term":  "2024-2025-1",
+                        "score":  81,
+                        "name":  "材料力学",
+                        "kind":  "course"
+                    },
+        "evidence":  [
+                         {
+                             "kind":  "成绩单",
+                             "ref":  "教务系统导出 2024-2025-1",
+                             "date":  "2026-07-10"
+                         }
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p04",
+        "dim":  "学业",
+        "claim":  "专业英语 84 分",
+        "status":  "evidenced",
+        "payload":  {
+                        "term":  "2024-2025-2",
+                        "score":  84,
+                        "name":  "专业英语",
+                        "kind":  "course"
+                    },
+        "evidence":  [
+                         {
+                             "kind":  "成绩单",
+                             "ref":  "教务系统导出 2024-2025-2",
+                             "date":  "2026-07-10"
+                         }
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p05",
+        "dim":  "学业",
+        "claim":  "机械设计基础 90 分",
+        "status":  "evidenced",
+        "payload":  {
+                        "term":  "2024-2025-1",
+                        "score":  90,
+                        "name":  "机械设计基础",
+                        "kind":  "course"
+                    },
+        "evidence":  [
+                         {
+                             "kind":  "成绩单",
+                             "ref":  "教务系统导出 2024-2025-1",
+                             "date":  "2026-07-10"
+                         }
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p06",
+        "dim":  "学业",
+        "claim":  "概率论与数理统计 77 分",
+        "status":  "evidenced",
+        "payload":  {
+                        "term":  "2024-2025-2",
+                        "score":  77,
+                        "name":  "概率论与数理统计",
+                        "kind":  "course"
+                    },
+        "evidence":  [
+                         {
+                             "kind":  "成绩单",
+                             "ref":  "教务系统导出 2024-2025-2",
+                             "date":  "2026-07-10"
+                         }
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p07",
+        "dim":  "资格",
+        "claim":  "CET-4 456 分",
+        "status":  "evidenced",
+        "payload":  {
+                        "kind":  "cet4",
+                        "score":  456
+                    },
+        "evidence":  [
+                         {
+                             "kind":  "成绩单",
+                             "ref":  "四级成绩报告单",
+                             "date":  "2026-03-01"
+                         }
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p08",
+        "dim":  "能力",
+        "claim":  "熟悉三维建模与图纸规范",
+        "status":  "self_reported",
+        "payload":  {
+
+                    },
+        "evidence":  [
+
+                     ],
+        "missing":  [
+                        "一个能跑起来的算法项目链接",
+                        "或相关竞赛获奖证书"
+                    ]
+    },
+    {
+        "id":  "p09",
+        "dim":  "能力",
+        "claim":  "会用表格软件做简单统计",
+        "status":  "self_reported",
+        "payload":  {
+
+                    },
+        "evidence":  [
+
+                     ],
+        "missing":  [
+                        "一个上线的页面或仓库"
+                    ]
+    },
+    {
+        "id":  "p10",
+        "dim":  "经历",
+        "claim":  "机械创新设计大赛校赛二等奖",
+        "status":  "evidenced",
+        "payload":  {
+
+                    },
+        "evidence":  [
+                         {
+                             "kind":  "证书",
+                             "ref":  "校级三等奖证书扫描件",
+                             "date":  "2026-05-20"
+                         }
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p11",
+        "dim":  "经历",
+        "claim":  "参加过工程训练综合能力竞赛",
+        "status":  "missing",
+        "payload":  {
+
+                    },
+        "evidence":  [
+
+                     ],
+        "missing":  [
+                        "参赛证明或获奖名单截图",
+                        "或队伍分工说明"
+                    ]
+    },
+    {
+        "id":  "p12",
+        "dim":  "资格",
+        "claim":  "综合测评排名",
+        "status":  "missing",
+        "payload":  {
+
+                    },
+        "evidence":  [
+
+                     ],
+        "missing":  [
+                        "学院公示的综测排名截图"
+                    ]
+    },
+    {
+        "id":  "p13",
+        "dim":  "意愿",
+        "claim":  "目标考研（本校）",
+        "status":  "self_reported",
+        "payload":  {
+
+                    },
+        "evidence":  [
+
+                     ],
+        "missing":  [
+
+                    ]
+    },
+    {
+        "id":  "p14",
+        "dim":  "能力",
+        "claim":  "没独立组织过团队协作",
+        "status":  "self_reported",
+        "payload":  {
+
+                    },
+        "evidence":  [
+
+                     ],
+        "missing":  [
+                        "一次带队的记录（哪怕是课程小组、社团活动）"
+                    ]
+    }
+]

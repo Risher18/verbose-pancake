@@ -1,0 +1,638 @@
+/* ============================================================================
+   先手 · 设置面板（v1）
+   ----------------------------------------------------------------------------
+   这一层只加"设置"这一个新东西，不动既有布局：
+   1) 顶栏多一个用户位（头像+名字）和一个齿轮；
+   2) 一个居中的设置弹层，左边分区、右边内容；
+   3) 主题配色：4 个预设，全部只改 CSS 变量（--seal / --accent / --paper …），
+      后期要出四版设计时，只需在这里加一组 [data-theme="xxx"] 变量 + JS 里
+      THEMES 数组加一条，不用动 DOM 和逻辑；
+   4) 日程密度从定位页搬进这里（样式复用原来的 .density）。
+
+   浅色主题（body 不带 theme-dark）下这些选择器同样成立：变量有兜底值。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------- 顶栏右侧 */
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex: none;
+  height: 40px;          /* 和顶栏那排胶囊对齐，不吃 flex 的 baseline 偏差 */
+}
+
+body.theme-dark .user-chip,
+.user-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 15px 0 5px;
+  border: 1px solid var(--rule, rgba(120, 120, 120, 0.25));
+  border-radius: 999px;
+  background: none;
+  color: var(--ink-2, #b7c2d0);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  max-width: 190px;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.user-chip:hover { border-color: var(--accent, #22d3ee); color: var(--ink, #e8eef6); }
+.user-chip:focus-visible { outline: 2px solid var(--accent, #22d3ee); outline-offset: 2px; }
+
+.user-chip .avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: #06121a;
+  background: var(--accent, #22d3ee);
+  flex: none;
+}
+
+.user-chip .uname {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 齿轮按钮：40×40 的圆。
+   图标用「绝对定位 + inset:0 + margin:auto」居中，而不是 grid/flex ——
+   实测（Edge 里加 outline 量像素）grid 的 place-items 被别的主题规则挤掉了，
+   图标会往右偏 10px。绝对定位不受任何 justify/align 影响，换主题也不会跑。 */
+body.theme-dark .icon-btn,
+.icon-btn {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  /* 比头像胶囊亮一档：那个胶囊里有头像撑着，纯图标按钮太淡会看不见。
+     background/border 必须 !important：theme-gallery.css 里有一条
+     `body.theme-dark button{background:transparent !important}` 会把所有按钮拍平。 */
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.18)) !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  color: var(--ink-2, #b7c2d0);
+  cursor: pointer;
+  display: block;
+  padding: 0;
+  line-height: 0;
+  flex: none;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+body.theme-dark .icon-btn svg,
+.icon-btn svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 21px;
+  height: 21px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+body.theme-dark .icon-btn:hover,
+.icon-btn:hover {
+  border-color: var(--accent, #22d3ee) !important;
+  color: var(--accent, #22d3ee);
+  background: var(--accent-soft, rgba(34, 211, 238, 0.12)) !important;
+}
+.icon-btn:active { transform: rotate(30deg); }
+.icon-btn:focus-visible { outline: 2px solid var(--accent, #22d3ee); outline-offset: 2px; }
+
+/* 首屏那句个性签名 */
+.user-sign {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  color: var(--faint, #5f6b79);
+  font-style: italic;
+}
+
+/* ---------------------------------------------------------------- 弹层 */
+
+.smask {
+  position: fixed;
+  inset: 0;
+  z-index: 1300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(4, 6, 10, 0.66);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+
+.smask[hidden] { display: none; }
+
+/* 设置打开时别让底下的页面跟着滚 */
+body.settings-open { overflow: hidden; }
+
+.scard {
+  width: min(960px, 96vw);
+  /* 固定高度：切面板时内容长短不一，卡片不能跟着忽大忽小 */
+  height: min(680px, 88vh);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface, #0e131b);
+  color: var(--ink-2, #b7c2d0);
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.18));
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 30px 90px -32px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.shead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--rule-soft, rgba(255, 255, 255, 0.06));
+}
+
+.shead h2 { margin: 0; font-size: 16px; font-weight: 600; color: var(--ink, #e8eef6); letter-spacing: 0.02em; }
+.shead .shead-note { font-size: 11.5px; color: var(--faint, #5f6b79); }
+
+.sbody {
+  display: grid;
+  grid-template-columns: 176px 1fr;
+  min-height: 0;
+  flex: 1;
+}
+
+.snav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-right: 1px solid var(--rule-soft, rgba(255, 255, 255, 0.06));
+  overflow: auto;
+}
+
+.snav button {
+  text-align: left;
+  background: none;
+  border: 0;
+  color: var(--muted, #7c8899);
+  padding: 9px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.snav button:hover { color: var(--ink-2, #b7c2d0); background: rgba(255, 255, 255, 0.04); }
+.snav button.on { background: var(--accent-soft, rgba(34, 211, 238, 0.12)); color: var(--accent, #22d3ee); }
+.snav button:focus-visible { outline: 2px solid var(--accent, #22d3ee); outline-offset: 1px; }
+
+.spanes { padding: 18px 22px 24px; overflow: auto; }
+.spanes section[data-pane] { display: none; }
+.spanes section[data-pane].on { display: block; }
+
+.spane-t { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; color: var(--ink, #e8eef6); }
+.spane-n { margin: 0 0 16px; font-size: 11.5px; line-height: 1.7; color: var(--muted, #7c8899); }
+
+/* ---------------------------------------------------------------- 资料 */
+
+.sp-row { display: flex; gap: 16px; align-items: flex-start; }
+
+.sp-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 600;
+  color: #06121a;
+  background: var(--accent, #22d3ee);
+  flex: none;
+  border: 2px solid var(--rule-strong, rgba(255, 255, 255, 0.18));
+  background-size: cover;
+  background-position: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.sp-avatar:hover { border-color: var(--accent, #22d3ee); }
+.sp-avatar:focus-visible { outline: 2px solid var(--accent, #22d3ee); outline-offset: 3px; }
+.sp-avatar.is-drop { border-color: var(--accent, #22d3ee); transform: scale(1.04); }
+.sp-avatar.has-img { color: transparent; }
+
+.sp-avatar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sp-avatar-row .sp-btn { padding: 5px 12px; font-size: 11.5px; }
+
+/* 顶栏那个小头像也要能放图 */
+.user-chip .avatar {
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+}
+
+.sp-fields { flex: 1; display: grid; gap: 10px; }
+.sp-field { display: grid; gap: 5px; }
+.sp-field label { font-size: 11.5px; color: var(--muted, #7c8899); letter-spacing: 0.04em; }
+
+.sp-input,
+.sp-textarea {
+  width: 100%;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink, #e8eef6);
+  background: var(--surface-sunk, #0a0f16);
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.1));
+  border-radius: 9px;
+}
+
+.sp-input:focus,
+.sp-textarea:focus { outline: none; border-color: var(--accent, #22d3ee); }
+.sp-textarea { min-height: 68px; resize: vertical; line-height: 1.6; }
+
+.sp-btn:hover { background: var(--accent-wash, rgba(34, 211, 238, 0.22)); }
+.sp-btn.ghost { background: none; color: var(--muted, #7c8899); }
+.sp-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sp-msg { font-size: 11.5px; color: var(--faint, #5f6b79); }
+.sp-msg.ok { color: var(--ok, #34d399); }
+
+/* ---------------------------------------------------------------- 主题 */
+
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 12px; }
+
+.theme-card {
+  text-align: left;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.1));
+  background: var(--surface-sunk, #0a0f16);
+  color: var(--ink-2, #b7c2d0);
+  font: inherit;
+  cursor: pointer;
+  display: grid;
+  gap: 8px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.theme-card:hover { border-color: var(--rule-strong, rgba(255, 255, 255, 0.18)); }
+.theme-card.on { border-color: var(--accent, #22d3ee); box-shadow: 0 0 0 1px var(--accent, #22d3ee) inset; }
+.theme-card:focus-visible { outline: 2px solid var(--accent, #22d3ee); outline-offset: 2px; }
+.theme-card .tt-name { font-size: 13px; font-weight: 600; color: var(--ink, #e8eef6); }
+.theme-card .tt-note { font-size: 11px; color: var(--muted, #7c8899); line-height: 1.6; }
+.theme-card .tt-sw { display: flex; gap: 5px; }
+.theme-card .tt-sw i { width: 18px; height: 18px; border-radius: 5px; display: block; border: 1px solid rgba(255, 255, 255, 0.14); }
+.theme-card .tt-flag {
+  justify-self: start;
+  font-size: 10.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px dashed var(--rule-strong, rgba(255, 255, 255, 0.18));
+  color: var(--faint, #5f6b79);
+}
+
+/* ---------------------------------------------------------------- 智能程度 */
+
+.mode-list { display: grid; gap: 10px; }
+
+.mode-item {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.1));
+  background: var(--surface-sunk, #0a0f16);
+  cursor: pointer;
+}
+
+.mode-item.on { border-color: var(--accent, #22d3ee); box-shadow: 0 0 0 1px var(--accent, #22d3ee) inset; }
+.mode-item.disabled { opacity: 0.62; cursor: not-allowed; }
+.mode-item .mi-top { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink, #e8eef6); }
+.mode-item .mi-desc { font-size: 11.5px; color: var(--muted, #7c8899); line-height: 1.7; }
+.mode-item .mi-tag {
+  margin-left: auto;
+  font-size: 10.5px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft, rgba(34, 211, 238, 0.12));
+  color: var(--accent, #22d3ee);
+}
+.mode-item.disabled .mi-tag { background: rgba(255, 255, 255, 0.06); color: var(--faint, #5f6b79); }
+
+.model-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--faint, #5f6b79);
+}
+.model-badge b { color: var(--accent, #22d3ee); font-weight: 600; }
+
+/* ---------------------------------------------------------------- 助手预留位 */
+
+.assist-box {
+  border: 1px dashed var(--rule-strong, rgba(255, 255, 255, 0.18));
+  border-radius: 12px;
+  padding: 14px;
+  display: grid;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.assist-box code {
+  font-size: 11.5px;
+  color: var(--ink-2, #b7c2d0);
+  background: rgba(255, 255, 255, 0.05);
+  padding: 1px 5px;
+  border-radius: 5px;
+}
+
+.assist-contract {
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--muted, #7c8899);
+  white-space: pre-wrap;
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+/* ---------------------------------------------------------------- 帮助与反馈 */
+
+.flow-wrap {
+  overflow-x: auto;
+  padding: 4px 0 8px;
+}
+
+.flow-wrap svg { display: block; max-width: 100%; height: auto; }
+.flow-box { fill: var(--surface-sunk, #0a0f16); stroke: var(--rule-strong, rgba(255, 255, 255, 0.18)); }
+.flow-box.hot { stroke: var(--accent, #22d3ee); }
+.flow-t { fill: var(--ink, #e8eef6); font-size: 12px; font-weight: 600; }
+.flow-s { fill: var(--muted, #7c8899); font-size: 10.5px; }
+.flow-arrow { stroke: var(--rule-strong, rgba(255, 255, 255, 0.18)); stroke-width: 1.4; fill: none; }
+.flow-num { fill: var(--accent, #22d3ee); font-size: 10.5px; font-weight: 700; }
+
+.help-steps { margin: 6px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.9; color: var(--muted, #7c8899); }
+.help-steps b { color: var(--ink-2, #b7c2d0); font-weight: 600; }
+
+.fb-grid { display: grid; gap: 10px; margin-top: 6px; }
+
+/* ---------------------------------------------------------------- 主题预设
+   只换变量，不换结构。想加第五版：复制一组，改 --seal/--accent/--paper 即可。
+   选择器挂在 html[data-theme] 上，是为了让 <head> 里那段极短的脚本
+   在首帧之前就把主题定好（否则刷新会先闪一下默认配色）。 */
+
+html[data-theme="indigo"] body.theme-dark {
+  /* 靛青：冷、清醒，适合长时间看 */
+  --paper: #070911;
+  --surface: #0d1120;
+  --surface-2: #121a2e;
+  --surface-sunk: #090d18;
+  --card: #0d1120;
+
+  --ink: #eef1ff;
+  --ink-2: #c3cbe6;
+  --ink-3: #9aa3c2;
+  --muted: #8a93b3;
+  --faint: #666f8c;
+
+  --seal: #8b9cff;
+  --seal-tint: rgba(139, 156, 255, 0.14);
+  --seal-wash: rgba(139, 156, 255, 0.26);
+  --accent: #8b9cff;
+  --accent-soft: rgba(139, 156, 255, 0.14);
+  --accent-wash: rgba(139, 156, 255, 0.26);
+
+  --ok: #67e8f9;
+  --ok-tint: rgba(103, 232, 249, 0.12);
+  --warn: #f0c674;
+  --warn-bg: rgba(240, 198, 116, 0.12);
+  --stop: #9aa3c2;
+  --stop-bg: rgba(154, 163, 194, 0.10);
+
+  --rule: rgba(160, 176, 255, 0.16);
+  --rule-soft: rgba(160, 176, 255, 0.08);
+  --rule-strong: rgba(160, 176, 255, 0.26);
+  --line: rgba(160, 176, 255, 0.16);
+  --line-soft: rgba(160, 176, 255, 0.08);
+  --divider: rgba(160, 176, 255, 0.12);
+}
+
+html[data-theme="sand"] body.theme-dark {
+  /* 砂金：暖、纸张感，适合晚上 */
+  --paper: #0d0b08;
+  --surface: #16130d;
+  --surface-2: #1d1911;
+  --surface-sunk: #100e0a;
+  --card: #16130d;
+
+  --ink: #f3ead9;
+  --ink-2: #cfc2ad;
+  --ink-3: #b3a58f;
+  --muted: #9a8f7c;
+  --faint: #6f6656;
+
+  --seal: #e5b567;
+  --seal-tint: rgba(229, 181, 103, 0.14);
+  --seal-wash: rgba(229, 181, 103, 0.26);
+  --accent: #e5b567;
+  --accent-soft: rgba(229, 181, 103, 0.14);
+  --accent-wash: rgba(229, 181, 103, 0.26);
+
+  --ok: #a3d977;
+  --ok-tint: rgba(163, 217, 119, 0.12);
+  --warn: #e5b567;
+  --warn-bg: rgba(229, 181, 103, 0.12);
+  --stop: #b3a58f;
+  --stop-bg: rgba(179, 165, 143, 0.10);
+
+  --rule: rgba(255, 226, 178, 0.16);
+  --rule-soft: rgba(255, 226, 178, 0.08);
+  --rule-strong: rgba(255, 226, 178, 0.26);
+  --line: rgba(255, 226, 178, 0.16);
+  --line-soft: rgba(255, 226, 178, 0.08);
+  --divider: rgba(255, 226, 178, 0.12);
+}
+
+html[data-theme="mono"] body.theme-dark {
+  /* 石墨：只有明暗，没有色相（现在的默认观感） */
+  --paper: #08080a;
+  --surface: #101013;
+  --surface-2: #141416;
+  --surface-sunk: #0b0b0e;
+  --card: #101013;
+
+  --ink: #f5f5f3;
+  --ink-2: #d8d8d4;
+  --ink-3: #b0b0ab;
+  --muted: #8a8a85;
+  --faint: #5e5e59;
+
+  --seal: #d4d4d8;
+  --seal-tint: rgba(212, 212, 216, 0.12);
+  --seal-wash: rgba(212, 212, 216, 0.24);
+  --accent: #d4d4d8;
+  --accent-soft: rgba(212, 212, 216, 0.12);
+  --accent-wash: rgba(212, 212, 216, 0.24);
+
+  --ok: #a1a1aa;
+  --ok-tint: rgba(161, 161, 170, 0.12);
+  --warn: #a1a1aa;
+  --warn-bg: rgba(161, 161, 170, 0.10);
+  --stop: #8a8a85;
+  --stop-bg: rgba(138, 138, 133, 0.10);
+
+  --rule: rgba(255, 255, 255, 0.14);
+  --rule-soft: rgba(255, 255, 255, 0.07);
+  --rule-strong: rgba(255, 255, 255, 0.22);
+  --line: rgba(255, 255, 255, 0.14);
+  --line-soft: rgba(255, 255, 255, 0.07);
+  --divider: rgba(255, 255, 255, 0.10);
+}
+
+/* 窄屏：设置面板改成整屏，导航横排 */
+@media (max-width: 720px) {
+  .smask { padding: 0; }
+  .scard { width: 100vw; max-height: 100vh; height: 100vh; border-radius: 0; }
+  .sbody { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .snav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--rule-soft, rgba(255, 255, 255, 0.06)); }
+  .snav button { white-space: nowrap; }
+  .sp-row { flex-direction: column; }
+}
+
+/* ---------------------------------------------------------------- 记忆与规则
+   设置里的第 7 个面板：左边一列「它记得的你」，下面一块「学过的通知」。 */
+.mem-box, .rl-box {
+  margin-top: 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.10));
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.mem-h, .rl-h {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+
+.mem-h b, .rl-h b { font-size: 12.5px; color: var(--ink-2, #b7c2d0); }
+.mem-h .note, .rl-h .note { font-size: 11px; color: var(--faint, #5f6b79); }
+
+.mem-list, .rl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.mem-row, .rl-row {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 3px 0;
+  font-size: 12px;
+  border-bottom: 1px dashed var(--rule, rgba(255, 255, 255, 0.06));
+}
+
+.mem-row:last-child, .rl-row:last-child { border-bottom: 0; }
+
+.mem-k {
+  flex: none;
+  min-width: 3.2em;
+  font-size: 10.5px;
+  color: var(--faint, #5f6b79);
+}
+
+.mem-v { color: var(--ink-2, #b7c2d0); flex: 0 1 auto; min-width: 0; }
+.mem-note { color: var(--faint, #5f6b79); font-size: 10.5px; }
+.mem-empty, .rl-empty { margin: 0; font-size: 11.5px; color: var(--faint, #5f6b79); }
+
+.rl-name { color: var(--ink-2, #b7c2d0); flex: 0 1 auto; min-width: 0; }
+.rl-meta { color: var(--faint, #5f6b79); font-size: 10.5px; flex: 1 1 auto; min-width: 0; }
+
+body.theme-dark .mem-del, body.theme-dark .rl-del,
+.mem-del, .rl-del {
+  margin: 0 0 0 auto !important;
+  padding: 1px 9px !important;
+  font-size: 10.5px;
+  border-radius: 999px;
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.10)) !important;
+  background: none !important;
+  color: var(--faint, #5f6b79);
+  cursor: pointer;
+  flex: none;
+}
+
+body.theme-dark .mem-del:hover, body.theme-dark .rl-del:hover,
+.mem-del:hover, .rl-del:hover { color: #ee6b5f; border-color: currentColor !important; }
+
+.rl-add { margin-top: 10px; }
+
+.rl-add textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink, #e8eef6);
+  background: var(--surface-sunk, rgba(0, 0, 0, 0.25));
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.10));
+  border-radius: 8px;
+  resize: vertical;
+}
+
+.rl-add textarea:focus { outline: none; border-color: var(--accent, #22d3ee); }
+
+.rl-acts { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 7px; }
+
+body.theme-dark .rl-acts button,
+.rl-acts button {
+  margin: 0 !important;
+  padding: 5px 13px !important;
+  font-size: 11.5px;
+  border-radius: 999px !important;
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.18)) !important;
+  background: var(--accent-soft, rgba(34, 211, 238, 0.12)) !important;
+  color: var(--accent, #22d3ee);
+  cursor: pointer;
+}
+
+.rl-out {
+  margin-top: 9px;
+  padding: 9px 11px;
+  border: 1px dashed var(--rule-strong, rgba(255, 255, 255, 0.18));
+  border-radius: 9px;
+  font-size: 12px;
+  color: var(--ink-2, #b7c2d0);
+}
+
+.rl-out b { color: var(--accent, #22d3ee); font-weight: 600; }
+.rl-out ul { margin: 6px 0 0; padding-left: 16px; display: grid; gap: 3px; color: var(--muted, #7c8899); }
+.rl-out .rl-yes { margin-top: 8px; display: flex; gap: 8px; }
+
+/* 记忆页里只读的三组（身份 / 目标 / 经验），和可删的两类用一条虚线分开 */
+.mem-extra {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--rule, rgba(255, 255, 255, 0.08));
+  max-height: 150px;
+}
+.mem-extra .mem-k { color: var(--accent, #22d3ee); }

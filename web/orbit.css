@@ -1,0 +1,623 @@
+/* ================================================================
+   素材库：环形轨道
+   ----------------------------------------------------------------
+   参考 OPC 项目页：左侧一个圆环，分类节点沿圆周分布，中心是主视觉，
+   右侧是标题文案。点圆周上的节点切换右侧内容。
+
+   实现要点：
+   · 轨道用 aspect-ratio: 1 + border-radius: 50% 画正圆
+   · 节点用 JS 算极坐标后 left/top + translate(-50%,-50%) 定位
+   · 高亮弧用 conic-gradient + mask 抠出圆环的一段
+   ================================================================ */
+
+body.theme-dark #page-board .layer { margin-top: 6px; }
+
+body.theme-dark .board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 420px);
+  gap: 0 56px;
+  align-items: center;
+}
+
+body.theme-dark .board-tip { display: none; }
+
+/* ---------------------------------------------------------------- 左：轨道 */
+
+body.theme-dark .board-row {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  aspect-ratio: 1 / 1;
+  margin: 0 auto;
+  border: 0;
+  background: none;
+}
+
+/* 外圈虚线轨道 */
+body.theme-dark .board-row::before {
+  content: "";
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 255, 255, 0.13);
+}
+
+/* 内圈淡线，做出"轨道有厚度"的感觉 */
+body.theme-dark .board-row::after {
+  content: "";
+  position: absolute;
+  inset: 21%;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* 高亮弧：用 SVG 画一段圆弧（mask + conic-gradient 在部分浏览器里解析不出来，
+   SVG 的 stroke-dasharray 最稳）。rotate 整个 SVG 就能扫到任意节点。 */
+body.theme-dark .board-orbit-arc {
+  position: absolute;
+  inset: 9%;
+  width: auto;
+  height: auto;
+  margin: 0;
+  pointer-events: none;
+  transform: rotate(-108deg);          /* 弧中心在 108deg（见 SVG 里的 dasharray） */
+  transform-origin: 50% 50%;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: visible;
+}
+
+/* 注意：不要加 vector-effect: non-scaling-stroke ——
+   那会让 stroke-dasharray 按屏幕像素算，弧会被切成好几段。 */
+
+/* 中心：环状主视觉 */
+body.theme-dark .board-core {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(20,20,24,0.0) 34%, rgba(20,20,24,0.0) 35%),
+    conic-gradient(from 140deg,
+      rgba(255,255,255,0.02) 0deg,
+      rgba(120,160,255,0.34) 40deg,
+      rgba(180,140,255,0.5) 90deg,
+      rgba(90,200,255,0.30) 150deg,
+      rgba(255,255,255,0.04) 220deg,
+      rgba(140,110,255,0.34) 300deg,
+      rgba(255,255,255,0.02) 360deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 61%, #000 63% 82%, transparent 84%);
+  mask: radial-gradient(circle, transparent 0 61%, #000 63% 82%, transparent 84%);
+  filter: saturate(140%);
+  animation: core-spin 26s linear infinite;
+}
+
+body.theme-dark .board-core-glow {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle,
+    rgba(110, 130, 255, 0.16) 0%,
+    rgba(110, 130, 255, 0.06) 42%,
+    transparent 68%);
+  filter: blur(18px);
+}
+
+@keyframes core-spin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* 中心文字：当前分类 */
+body.theme-dark .board-center-txt {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+
+body.theme-dark .board-center-txt b {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #F5F5F3;
+  margin-bottom: 5px;
+}
+
+body.theme-dark .board-center-txt span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #6E6E69;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- 分类节点 */
+
+body.theme-dark .board-row .mcol {
+  position: absolute;
+  width: auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.theme-dark .board-row .mcol:hover { transform: translate(-50%, -50%) scale(1.06); }
+
+body.theme-dark .board-row .mhd {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(18, 18, 22, 0.86);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  color: #C8C8C3;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+body.theme-dark .board-row .mcol:hover .mhd {
+  color: #FFFFFF;
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+body.theme-dark .board-row .mcol.is-active .mhd {
+  color: #141416;
+  background: #F5F5F3;
+  border-color: #F5F5F3;
+  box-shadow: 0 0 0 6px rgba(245, 245, 243, 0.08);
+}
+
+body.theme-dark .board-row .mc {
+  font-size: 11px;
+  color: #6E6E69;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .board-row .mcol.is-active .mc { color: rgba(20, 20, 24, 0.62); }
+
+/* 节点里不直接展示卡片 */
+body.theme-dark .board-row .mdrop { display: none; }
+
+/* ---------------------------------------------------------------- 右：内容 */
+
+body.theme-dark .board-side {
+  min-width: 0;
+  max-height: 560px;
+  display: flex;
+  flex-direction: column;
+}
+
+body.theme-dark .board-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: #6E6E69;
+  margin-bottom: 14px;
+}
+
+body.theme-dark .board-kicker::before {
+  content: "✦";
+  color: #8B5CF6;
+  font-size: 10px;
+}
+
+body.theme-dark .board-title {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.16;
+  letter-spacing: -0.03em;
+  color: #F5F5F3;
+  margin: 0 0 14px;
+}
+
+body.theme-dark .board-sub {
+  font-size: 12.5px;
+  line-height: 1.85;
+  color: #7A7A75;
+  margin: 0 0 22px;
+  max-width: 30em;
+}
+
+/* 当前分类的素材列表 */
+body.theme-dark .board-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: 4px;
+}
+
+body.theme-dark .board-list::-webkit-scrollbar { width: 3px; }
+body.theme-dark .board-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+body.theme-dark .board-list .mcard {
+  display: block;
+  padding: 13px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0;
+  background: none;
+  cursor: grab;
+  transition: padding-left 0.16s ease, background-color 0.16s ease;
+}
+
+body.theme-dark .board-list .mcard:hover {
+  padding-left: 10px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.045), transparent 70%);
+}
+
+body.theme-dark .board-list .mcard:active { cursor: grabbing; }
+
+body.theme-dark .board-list .mt {
+  font-size: 13.5px;
+  color: #E4E4DE;
+  line-height: 1.5;
+  margin-bottom: 4px;
+}
+
+body.theme-dark .board-list .ms {
+  font-size: 11.5px;
+  color: #5A5A56;
+  line-height: 1.6;
+}
+
+body.theme-dark .board-empty {
+  padding: 26px 0;
+  font-size: 12px;
+  color: #4F4F4B;
+  letter-spacing: 0.04em;
+}
+
+/* 背景彩色粒子（参考图左侧那些小点） */
+body.theme-dark .board-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+body.theme-dark .board-particles i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  opacity: 0.55;
+  animation: pt-float 9s ease-in-out infinite;
+}
+
+@keyframes pt-float {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50% { transform: translateY(-9px); opacity: 0.85; }
+}
+
+/* ---------------------------------------------------------------- 窄屏 */
+
+@media (max-width: 1080px) {
+  body.theme-dark .board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 34px 0;
+  }
+  body.theme-dark .board-row { max-width: 420px; }
+  body.theme-dark .board-side { max-height: none; }
+  body.theme-dark .board-title { font-size: 26px; }
+}
+
+@media (max-width: 720px) {
+  body.theme-dark .board-row { max-width: 330px; }
+  body.theme-dark .board-row .mhd { font-size: 11px; padding: 7px 12px; gap: 6px; }
+  body.theme-dark .board-center-txt b { font-size: 14px; }
+  body.theme-dark .board-title { font-size: 22px; }
+}
+
+/* ---------------------------------------------------------------- 能力画像：压成一条
+   原来它是一整块（标题 + 说明 + chips + 推荐），在环形布局上方空占半屏。
+   这里收成一行折叠，点开才展开。
+
+   注意：折叠头是真实 <button class="talent-head">，不是 ::before 假装的可点区域。
+   之前用 ::before 画标题、cursor 也写成 pointer，却没绑任何 click —— 于是
+   「能力画像 + 推荐竞赛」在深色主题下永远隐藏，看着像「没有推荐」。 */
+
+body.theme-dark #page-board .talent {
+  margin: 0 0 26px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07) !important;
+  background: none !important;
+  border-radius: 0 !important;
+}
+
+body.theme-dark #page-board .talent > * { display: none; }
+
+/* 折叠头自己必须一直可见 */
+body.theme-dark #page-board .talent > .talent-head { display: flex; }
+
+body.theme-dark #page-board .talent-head {
+  width: 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: #5A5A56;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+body.theme-dark #page-board .talent-head:hover { color: #A8A8A2; }
+body.theme-dark #page-board .talent-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+body.theme-dark #page-board .talent-head-t { font-weight: 600; }
+body.theme-dark #page-board .talent-head-s { color: #6E6E69; font-size: 11px; }
+
+body.theme-dark #page-board .talent.is-open > * { display: block; }
+body.theme-dark #page-board .talent.is-open > .talent-head { display: flex; }
+
+body.theme-dark #page-board .talent.is-open .talent-head {
+  color: #D8D8D2;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 14px;
+}
+
+body.theme-dark #page-board .talent.is-open .rules-q {
+  font-size: 12px !important;
+  letter-spacing: 0.1em;
+  color: #7A7A75 !important;
+  margin-bottom: 8px !important;
+}
+
+body.theme-dark #page-board .talent.is-open .rules-note {
+  font-size: 11.5px !important;
+  color: #5A5A56 !important;
+  margin-bottom: 12px !important;
+}
+
+/* 环再亮一档 */
+body.theme-dark .board-core {
+  filter: saturate(165%) brightness(1.25);
+}
+
+body.theme-dark .board-core-glow {
+  background: radial-gradient(circle,
+    rgba(120, 140, 255, 0.26) 0%,
+    rgba(120, 140, 255, 0.10) 44%,
+    transparent 70%);
+}
+
+/* 拖拽反馈：正在拖的卡片变淡，可放下的节点高亮 */
+body.theme-dark .board-list .mcard.is-dragging { opacity: 0.42; }
+
+body.theme-dark .board-row .mcol.is-drop .mhd {
+  color: #141416 !important;
+  background: #F5F5F3 !important;
+  border-color: #F5F5F3 !important;
+  box-shadow: 0 0 0 8px rgba(245, 245, 243, 0.14) !important;
+}
+
+/* 卡片在环形页上要能看出可拖 */
+body.theme-dark .board-list .mcard { user-select: none; }
+
+/* ---------------------------------------------------------------- 视图切换 */
+
+body.theme-dark .board-mode {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  grid-column: 1 / -1;
+  margin-bottom: 10px;
+}
+
+body.theme-dark .board-mode button {
+  padding: 5px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  background: transparent;
+  color: #6E6E69;
+  font-size: 11.5px;
+  font-family: inherit;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+body.theme-dark .board-mode button:hover { color: #F0F0EC; border-color: rgba(255, 255, 255, 0.30); }
+
+body.theme-dark .board-mode button.is-on {
+  color: #141416;
+  background: #F5F5F3;
+  border-color: #F5F5F3;
+}
+
+/* 看板模式：回到原来的四列 */
+body.theme-dark .board.is-board {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+body.theme-dark .board.is-board .board-row {
+  display: flex;
+  gap: 12px;
+  max-width: none;
+  aspect-ratio: auto;
+  align-items: stretch;
+}
+
+body.theme-dark .board.is-board .board-row::before,
+body.theme-dark .board.is-board .board-row::after { display: none; }
+
+body.theme-dark .board.is-board .board-orbit-arc,
+body.theme-dark .board.is-board .board-core,
+body.theme-dark .board.is-board .board-core-glow,
+body.theme-dark .board.is-board .board-center-txt { display: none; }
+
+body.theme-dark .board.is-board .mcol {
+  position: static !important;
+  transform: none !important;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0;
+}
+
+body.theme-dark .board.is-board .mhd {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  cursor: default;
+}
+
+body.theme-dark .board.is-board .mdrop {
+  display: block;
+  min-height: 76px;
+  border: 1px dashed rgba(255, 255, 255, 0.10);
+  border-radius: 10px;
+  padding: 8px;
+}
+
+body.theme-dark .board.is-board .mcard {
+  display: block;
+  padding: 9px 10px;
+  margin-bottom: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: grab;
+}
+
+body.theme-dark .board.is-board .mcard:hover { border-color: rgba(255, 255, 255, 0.22); }
+body.theme-dark .board.is-board .mt { font-size: 12.5px; color: #E4E4DE; }
+body.theme-dark .board.is-board .ms { font-size: 11px; color: #5A5A56; margin-top: 3px; }
+
+body.theme-dark .board.is-board .board-side { display: none; }
+
+@media (max-width: 1080px) {
+  body.theme-dark .board.is-board .board-row { flex-wrap: wrap; }
+  body.theme-dark .board.is-board .mcol { flex: 1 1 44%; }
+}
+
+/* ---------------------------------------------------------------- 卡片选分类浮层 */
+
+body.theme-dark .board-menu {
+  position: fixed;
+  z-index: 900;
+  min-width: 124px;
+  padding: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: rgba(24, 24, 28, 0.97);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  box-shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.95);
+}
+
+body.theme-dark .board-menu[hidden] { display: none !important; }
+
+body.theme-dark .board-menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #C8C8C3;
+  font-size: 12.5px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+body.theme-dark .board-menu button:hover { background: rgba(255, 255, 255, 0.08); color: #F5F5F3; }
+
+body.theme-dark .board-menu button.is-cur {
+  color: #141416;
+  background: #F5F5F3;
+  font-weight: 600;
+}
+
+/* 卡片暗示可点 */
+body.theme-dark .board-list .mcard { cursor: pointer; }
+body.theme-dark .board.is-board .mcard { cursor: pointer; }
+
+/* 能力画像的「清空记录」：演示时想从头开始，不用去翻浏览器存储 */
+body.theme-dark #page-board .talent-reset {
+  margin: 0 0 0 auto;
+  align-self: center;
+  padding: 5px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  background: transparent;
+  color: #6E6E69;
+  font-size: 11px;
+  font-family: inherit;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+body.theme-dark #page-board .talent-reset:hover:not(:disabled) {
+  color: #D08C8C;
+  border-color: rgba(208, 140, 140, 0.40);
+}
+
+body.theme-dark #page-board .talent-reset:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+
+/* 记事本页顶部的「撤销全部标记」 */
+body.theme-dark #page-notebook .undo-all {
+  margin-left: auto;
+  margin-right: 14px;
+  padding: 5px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: transparent;
+  color: #7A7A75;
+  font-size: 11.5px;
+  font-family: inherit;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+body.theme-dark #page-notebook .undo-all:hover {
+  color: #F0F0EC;
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+body.theme-dark #page-notebook .vbar-meta { flex: 0 1 auto; }

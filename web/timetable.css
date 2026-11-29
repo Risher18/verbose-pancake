@@ -1,0 +1,298 @@
+/* ============================================================================
+   先手 · 周课表（实景网格）
+   ----------------------------------------------------------------------------
+   参考的是手机课表 App 的样子：上面一行周一到周日 + 日期，左边一列节次与时间，
+   课是带颜色的块，今天那一列亮起来。差别在于：
+   · 节次不写死 —— 行是从 data/timetable.json 里出现过的开始时间聚出来的，
+     行标签用 1-2 / 3-4 表示两节连上，所以换学校也不会错位；
+   · 同一天同一时段有两门课（比如「思想道德与法治」+「IntroductiontoEngineering」）
+     会叠在同一个格子里，各占一条，不会互相盖住；
+   · 颜色按课程名哈希，同一门课永远是同一个色，换周也不跳。
+
+   编辑（原文 / 导入 / 空档面板）收在铅笔按钮后面，默认不占地方。
+   ========================================================================== */
+
+.timetable { margin-top: 18px; }
+
+.tw {
+  border: 1px solid var(--rule, rgba(255, 255, 255, 0.08));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.018);
+  padding: 14px 14px 12px;
+}
+
+.tw-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.tw-title { display: grid; gap: 2px; min-width: 0; }
+.tw-week {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink, #e8eef6);
+}
+.tw-date {
+  font-size: 11.5px;
+  color: var(--muted, #7c8899);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 铅笔：和设置齿轮同一套做法（主题里有全局拍平按钮的规则，必须 !important） */
+.tw-edit {
+  margin-left: auto;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong, rgba(255, 255, 255, 0.18)) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: var(--ink-2, #b7c2d0);
+  cursor: pointer;
+  position: relative;
+  display: block;
+  padding: 0;
+  line-height: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.tw-edit svg { position: absolute; inset: 0; margin: auto; display: block; }
+.tw-edit:hover {
+  border-color: var(--accent, #22d3ee) !important;
+  color: var(--accent, #22d3ee);
+  background: var(--accent-soft, rgba(34, 211, 238, 0.12)) !important;
+}
+.tw-edit[aria-expanded="true"] {
+  border-color: var(--accent, #22d3ee) !important;
+  color: var(--accent, #22d3ee);
+}
+.tw-edit:focus-visible { outline: 2px solid var(--accent, #22d3ee); outline-offset: 2px; }
+
+/* 窄屏横向滚动，别把七列压成一坨 */
+.tw-scroll { overflow-x: auto; }
+.tw-scroll::-webkit-scrollbar { height: 6px; }
+.tw-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 3px; }
+
+.tw-grid {
+  display: grid;
+  grid-template-columns: 58px repeat(7, minmax(62px, 1fr));
+  /* 表头一行 + 其余行按 62px 自动排：不写 repeat(var())，
+     也不依赖内联模板行 —— 行数变了也不会变形。 */
+  grid-template-rows: 38px;
+  grid-auto-rows: 62px;
+  gap: 5px;
+  min-width: 640px;
+}
+
+.tw-corner {
+  font-size: 10px;
+  color: var(--faint, #5f6b79);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+  letter-spacing: 0.06em;
+}
+
+/* 表头：周几 + 日期，今天整列亮 */
+.tw-day {
+  display: grid;
+  place-items: center;
+  gap: 1px;
+  border-radius: 8px;
+  padding: 3px 0 2px;
+}
+.tw-dn { font-size: 10.5px; color: var(--muted, #7c8899); letter-spacing: 0.06em; }
+.tw-dd { font-size: 14px; font-weight: 600; color: var(--ink-2, #b7c2d0); font-variant-numeric: tabular-nums; }
+
+.tw-day.is-today {
+  background: var(--accent, #22d3ee);
+}
+.tw-day.is-today .tw-dn,
+.tw-day.is-today .tw-dd { color: #04141a; }
+.tw-day.is-today .tw-dd { font-weight: 700; }
+
+/* 今天那一列的底衬：压在色块下面，只做氛围 */
+.tw-today-col {
+  grid-row: 2 / span 12;   /* 实际行数由内联 style 覆盖；这里只是兜底 */
+  border-radius: 8px;
+  background: var(--accent-soft, rgba(34, 211, 238, 0.10));
+  opacity: 0.20;
+  pointer-events: none;
+}
+
+/* 左轨：节次 + 起止时间 */
+.tw-rail {
+  display: grid;
+  align-content: center;
+  justify-items: end;
+  padding-right: 4px;
+  line-height: 1.15;
+}
+.tw-n { font-size: 10.5px; color: var(--muted, #7c8899); font-variant-numeric: tabular-nums; }
+.tw-t {
+  font-size: 8.5px;
+  color: var(--faint, #5f6b79);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 色块 */
+.tw-block {
+  position: relative;
+  z-index: 1;
+  border-radius: 8px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  overflow: hidden;
+  background: hsl(var(--h, 190) 64% 48% / 0.20);
+  border: 1px solid hsl(var(--h, 190) 70% 58% / 0.30);
+  color: hsl(var(--h, 190) 72% 88%);
+}
+.tw-course { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tw-course b {
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.28;
+  word-break: break-word;
+  /* 最多三行，超出用省略号 —— 一行高的格子里硬截会把字切一半 */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 一格两门课时字号再降一档，尽量把名字露全 */
+.tw-block.is-multi .tw-course b { font-size: 10.5px; -webkit-line-clamp: 2; }
+.tw-course i {
+  font-style: normal;
+  font-size: 9.5px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+.tw-course em {
+  font-style: normal;
+  font-size: 9px;
+  align-self: flex-start;
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px dashed currentColor;
+  opacity: 0.75;
+  margin-top: 1px;
+}
+/* 同一格两门课：中间加一条分隔线，别看起来像同一门 */
+.tw-block.is-multi .tw-course + .tw-course {
+  border-top: 1px dashed hsl(var(--h, 190) 70% 70% / 0.35);
+  padding-top: 3px;
+}
+
+.tw-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--faint, #5f6b79);
+}
+
+.tw-empty {
+  margin: 6px 0 2px;
+  padding: 18px 14px;
+  border: 1px dashed var(--rule-strong, rgba(255, 255, 255, 0.18));
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--muted, #7c8899);
+  line-height: 1.7;
+}
+
+/* ---------------------------------------------------------------- 空档面板（常显）
+   放在课表下面，不跟编辑抽屉一起收起：每天都要看的是「哪几段能动手」，
+   只有「改原文 / 导入文件」才需要藏起来。 */
+.tt-free {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--rule, rgba(255, 255, 255, 0.10));
+}
+
+.tt-free-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.tt-free-head b { font-size: 13px; color: var(--ink, #e8eef6); }
+/* 抽屉里的动作行：算出（主题反白主按钮）+ 记住 + 提示。
+   别去抢 #tt-go 的底色 —— 主题那边是 !important，抢不过也不该抢。 */
+.tt-editor .talk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.tt-editor .talk-row button {
+  margin-top: 0;
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+
+.tt-editor .talk-row .note { font-size: 11px; color: var(--faint, #5f6b79); }
+.tt-free-head .note { font-size: 11px; color: var(--faint, #5f6b79); }
+
+/* ---------------------------------------------------------------- 编辑器抽屉 */
+
+.tt-editor {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--rule, rgba(255, 255, 255, 0.10));
+  display: grid;
+  gap: 10px;
+}
+.tt-editor[hidden] { display: none !important; }
+
+.tt-editor-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tt-editor-head b { font-size: 13px; color: var(--ink, #e8eef6); }
+.tt-editor-head .note { font-size: 11px; color: var(--faint, #5f6b79); }
+
+.tt-editor textarea {
+  min-height: 140px;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
+/* 浅色主题（旧版）兜底：不依赖深色变量也能看 */
+body:not(.theme-dark) .tw { border-color: #e0d8ca; background: #fffdf8; }
+body:not(.theme-dark) .tw-week { color: #3a352f; }
+body:not(.theme-dark) .tw-date { color: #8b8378; }
+body:not(.theme-dark) .tw-day.is-today { background: #3a352f; }
+body:not(.theme-dark) .tw-day.is-today .tw-dn,
+body:not(.theme-dark) .tw-day.is-today .tw-dd { color: #fffdf8; }
+body:not(.theme-dark) .tw-block {
+  background: hsl(var(--h, 190) 70% 94%);
+  border-color: hsl(var(--h, 190) 45% 80%);
+  color: hsl(var(--h, 190) 45% 30%);
+}
+body:not(.theme-dark) .tw-today-col { background: #f4efe4; opacity: 1; }
+
+/* 窄屏：整周放不下，给出明确的手势提示 */
+@media (max-width: 640px) {
+  .tw-note::after { content: " · 左右滑动看整周"; color: var(--accent, #22d3ee); }
+}
+
+
+@media (max-width: 560px) {
+  .tw { padding: 11px 10px 10px; }
+  .tw-grid { min-width: 560px; grid-template-rows: 34px repeat(var(--rows, 5), 56px); }
+  .tw-course b { font-size: 11px; }
+}

@@ -1,0 +1,705 @@
+/* ================================================================
+   先手 · 堆叠层（stack）
+   ----------------------------------------------------------------
+   参考：OPC 项目页的 3D 卡片阵列（卡片散在空间里、滚轮驱动翻动）
+
+   两件事：
+     ① 定位表 14 条 → 3D 卡片堆，滚轮 / 方向键 / 圆点翻页，一次专注一条
+     ② 课表那段密集原文 → 收成一行摘要，点开才展开编辑
+
+   原来 14 行表格一次摊开，扫的时候没有焦点；堆叠之后一次只看一条，
+   但「列表」按钮随时能切回全表 —— 信息没少，只是不抢注意力。
+   ================================================================ */
+
+/* ---------------------------------------------------------------- ① 定位表 → 卡片堆 */
+
+body.theme-dark .pos-deck-wrap {
+  position: relative;
+  margin-top: 18px;
+}
+
+/* 顶部工具条：模式切换 + 计数 */
+body.theme-dark .pos-deck-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule-soft);
+  margin-bottom: 4px;
+}
+
+body.theme-dark .pos-deck-count {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: #6E6E69;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .pos-deck-count b {
+  color: #D8D8D2;
+  font-weight: 600;
+}
+
+body.theme-dark .pos-mode {
+  display: flex;
+  gap: 6px;
+}
+
+body.theme-dark .pos-mode button {
+  background: transparent !important;
+  border: 1px solid var(--rule-soft) !important;
+  color: #6E6E69 !important;
+  font-size: 11.5px !important;
+  padding: 5px 13px !important;
+  border-radius: 999px !important;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+body.theme-dark .pos-mode button.on {
+  border-color: rgba(255, 255, 255, 0.42) !important;
+  color: #F0F0EC !important;
+}
+
+body.theme-dark .pos-mode button:hover { color: #F0F0EC !important; }
+
+/* 舞台：固定高度 + 透视 */
+body.theme-dark .pos-deck {
+  position: relative;
+  height: 520px;
+  margin-top: 26px;
+  overflow: visible;
+}
+
+body.theme-dark .pos-deck.is-list { display: none; }
+
+/* 卡片本体 */
+body.theme-dark .pos-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: min(600px, 94%);
+  margin-left: calc(min(600px, 94%) / -2);
+  padding: 22px 32px 26px;
+  height: 386px;
+  overflow: hidden;
+
+  /* 液态玻璃：半透明 + 背景模糊 + 内高光 */
+  background: linear-gradient(155deg, rgba(30,30,34,0.94), rgba(22,22,25,0.96) 45%, rgba(26,26,30,0.94));
+  backdrop-filter: blur(30px) saturate(170%);
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
+  box-shadow:
+    0 28px 60px -26px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.4s ease,
+              filter 0.4s ease;
+  will-change: transform, opacity;
+  cursor: grab;
+}
+
+body.theme-dark .pos-card:active { cursor: grabbing; }
+
+/* 卡片头部：编号 + 维度 */
+body.theme-dark .pos-card .pc-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+body.theme-dark .pos-card .pc-id {
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #5A5A56;
+  border: 1px solid var(--rule-soft);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+body.theme-dark .pos-card .pc-dim {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #7A7A75;
+  text-transform: uppercase;
+}
+
+/* 主张：卡片最重的一行 */
+body.theme-dark .pos-card .pc-claim {
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  color: #F5F5F3;
+  margin: 0 0 22px;
+}
+
+/* 三行属性：状态 / 证据 / 缺什么 */
+body.theme-dark .pos-card .pc-rows {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--rule-soft);
+}
+
+body.theme-dark .pos-card .pc-row {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 14px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+body.theme-dark .pos-card .pc-row:last-child { border-bottom: 0; }
+
+body.theme-dark .pos-card .pc-k {
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: #4F4F4B;
+  text-transform: uppercase;
+}
+
+body.theme-dark .pos-card .pc-v {
+  font-size: 13px;
+  line-height: 1.7;
+  color: #A8A8A2;
+}
+
+body.theme-dark .pos-card .pc-v.is-muted { color: #4F4F4B; }
+
+/* 状态胶囊：三态颜色只在这里出现 */
+body.theme-dark .pos-card .st {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid;
+}
+
+body.theme-dark .pos-card .st::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+body.theme-dark .pos-card .st-evidenced { color: #7FD8A8; border-color: rgba(127, 216, 168, 0.34); }
+body.theme-dark .pos-card .st-self { color: #C8B98C; border-color: rgba(200, 185, 140, 0.34); }
+body.theme-dark .pos-card .st-missing { color: #D08C8C; border-color: rgba(208, 140, 140, 0.34); }
+
+/* 卡片底部：切换到下一条的提示 */
+body.theme-dark .pos-card .pc-next {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #4F4F4B;
+}
+
+body.theme-dark .pos-card .pc-next span:last-child { color: #6E6E69; }
+
+/* 圆点导航 */
+body.theme-dark .pos-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+body.theme-dark .pos-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #33332F;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+body.theme-dark .pos-dots i.on {
+  background: #F5F5F3;
+  width: 18px;
+  border-radius: 999px;
+}
+
+body.theme-dark .pos-dots i:hover { background: #6E6E69; }
+
+/* 滚轮提示：第一次进来自动淡出 */
+body.theme-dark .pos-hint {
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #3E3E3A;
+  margin-top: 12px;
+  transition: opacity 0.5s ease;
+}
+
+body.theme-dark .pos-hint.is-gone { opacity: 0; }
+
+/* 列表模式：原来的表格 */
+body.theme-dark .pos-table-wrap { display: none; }
+body.theme-dark .pos-table-wrap.is-list { display: block; }
+
+/* ---------------------------------------------------------------- ② 课表原文 → 收起来 */
+
+body.theme-dark .tt-collapse-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--rule-soft);
+  user-select: none;
+}
+
+body.theme-dark .tt-collapse-bar:hover .tt-collapse-sum { color: #F0F0EC; }
+
+body.theme-dark .tt-collapse-sum {
+  font-size: 12.5px;
+  color: #8E8E88;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s ease;
+}
+
+body.theme-dark .tt-collapse-bar .tt-plus {
+  font-size: 15px;
+  color: #5A5A56;
+  font-weight: 300;
+}
+
+body.theme-dark .tt-collapse-body { display: none; padding-top: 18px; }
+body.theme-dark .tt-collapse-body.is-open { display: block; }
+
+/* ---------------------------------------------------------------- 窄屏：卡片降到一屏内 */
+
+@media (max-width: 720px) {
+  body.theme-dark .pos-deck { height: 460px; margin-top: 20px; }
+  body.theme-dark .pos-card {
+    width: 96%;
+    margin-left: -48%;
+    padding: 22px 20px 20px;
+  }
+  body.theme-dark .pos-card .pc-claim { font-size: 18px; margin-bottom: 16px; }
+  body.theme-dark .pos-card .pc-row { grid-template-columns: 52px 1fr; gap: 10px; padding: 9px 0; }
+  body.theme-dark .pos-card .pc-v { font-size: 12px; }
+  body.theme-dark .pos-dots { gap: 5px; }
+}
+
+/* ---------------------------------------------------------------- 折叠条上的线条眼睛
+   收起时是一条闭眼弧线，展开时睁开（圆弧 + 瞳孔）。
+   全部用 stroke 画，1.15px，与整体细线语言一致，不用填充色块。 */
+
+body.theme-dark .tt-collapse-bar .tt-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #5A5A56;
+  transition: color 0.18s ease, transform 0.3s ease;
+}
+
+body.theme-dark .tt-collapse-bar:hover .tt-plus { color: #D8D8D2; }
+
+body.theme-dark .tt-eye { display: block; overflow: visible; }
+
+/* 默认（收起）：只留闭眼那条弧线 */
+body.theme-dark .tt-eye .eye-open,
+body.theme-dark .tt-eye .eye-pupil { display: none; }
+body.theme-dark .tt-eye .eye-shut { display: block; }
+
+/* 展开：睁眼 + 瞳孔，闭眼弧线藏起来 */
+body.theme-dark .tt-collapse-bar.is-open .tt-eye .eye-shut { display: none; }
+body.theme-dark .tt-collapse-bar.is-open .tt-eye .eye-open { display: block; }
+body.theme-dark .tt-collapse-bar.is-open .tt-eye .eye-pupil { display: block; }
+body.theme-dark .tt-collapse-bar.is-open .tt-plus { color: #F0F0EC; }
+
+/* 瞳孔有个轻微的"睁眼"缩放 */
+body.theme-dark .tt-eye .eye-pupil {
+  transform-origin: 12px 12px;
+  animation: none;
+}
+body.theme-dark .tt-collapse-bar.is-open .tt-eye .eye-pupil {
+  animation: pupil-open 0.34s ease-out;
+}
+@keyframes pupil-open {
+  from { transform: scale(0.2); opacity: 0; }
+  to   { transform: scale(1);   opacity: 1; }
+}
+
+/* 「查看 / 编辑原文」当副标题处理：更小、更淡，和数字分开 */
+body.theme-dark .tt-collapse-hint {
+  margin-left: 12px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #4F4F4B;
+  transition: color 0.18s ease;
+}
+
+body.theme-dark .tt-collapse-bar:hover .tt-collapse-hint { color: #7A7A75; }
+
+/* ---------------------------------------------------------------- 空档时间尺
+   每天一条尺：条的位置 = 空档在一天里何时开始，条长 = 有多久。
+   一眼看出「哪天长、哪天只有碎片」，比 7 行文字快得多。 */
+
+body.theme-dark .tt-sum {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: #7A7A75;
+  padding: 6px 0 14px;
+}
+
+body.theme-dark .tt-sum b {
+  color: #F5F5F3;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .tt-row {
+  display: grid;
+  grid-template-columns: 44px minmax(120px, 1fr) 118px 92px;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+body.theme-dark .tt-row:last-child { border-bottom: 0; }
+
+body.theme-dark .tt-row:hover .tt-day { color: #F0F0EC; }
+body.theme-dark .tt-row:hover .tt-dur { color: #C8C8C3; }
+
+body.theme-dark .tt-day {
+  font-size: 12.5px;
+  color: #A8A8A2;
+  letter-spacing: 0.06em;
+}
+
+body.theme-dark .tt-row.is-full .tt-day { color: #5A5A56; }
+
+/* 尺：一条底线，空档画在上面的亮块 */
+body.theme-dark .tt-track {
+  position: relative;
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* 尺的上下各留一条透明热区：3px 的条太细，直接停上去很难命中 */
+body.theme-dark .tt-track::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0;
+  top: -9px; bottom: -9px;
+}
+
+body.theme-dark .tt-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  cursor: help;
+  transition: background 0.14s ease, box-shadow 0.14s ease;
+}
+
+/* 每一段自身也扩一条上下热区，保证悬停能稳稳命中 */
+body.theme-dark .tt-track i::before {
+  content: "";
+  position: absolute;
+  left: -2px; right: -2px;
+  top: -10px; bottom: -10px;
+}
+
+body.theme-dark .tt-track i:hover {
+  box-shadow: 0 0 0 1px rgba(245, 245, 243, 0.55);
+}
+
+body.theme-dark .tt-track i.is-block:hover { background: #FFFFFF; }
+body.theme-dark .tt-track i.is-bit:hover { background: rgba(245, 245, 243, 0.55); }
+
+/* 整块（≥90 分钟）：能坐下来推进一件事 */
+body.theme-dark .tt-track i.is-block {
+  background: rgba(245, 245, 243, 0.82);
+}
+
+/* 碎片（<90 分钟）：只够回消息、填表 */
+body.theme-dark .tt-track i.is-bit {
+  background: rgba(245, 245, 243, 0.26);
+}
+
+body.theme-dark .tt-track i.is-none { display: none; }
+
+body.theme-dark .tt-when,
+body.theme-dark .tt-dur {
+  font-size: 11.5px;
+  color: #7A7A75;
+  font-variant-numeric: tabular-nums;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+body.theme-dark .tt-when { color: #A8A8A2; }
+body.theme-dark .tt-dur { text-align: right; }
+
+body.theme-dark .tt-row.is-full .tt-when { color: #4F4F4B; }
+
+/* 尺的刻度：08 / 13 / 18 / 22 四个点，只在第一行上方显示一次 */
+body.theme-dark .tt-axis {
+  display: grid;
+  grid-template-columns: 44px minmax(120px, 1fr) 118px 92px;
+  gap: 16px;
+  align-items: center;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #3E3E3A;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  margin-bottom: 2px;
+}
+
+body.theme-dark .tt-axis .tt-axis-marks {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (max-width: 720px) {
+  body.theme-dark .tt-row {
+    grid-template-columns: 40px minmax(80px, 1fr) 96px;
+    gap: 10px;
+  }
+  body.theme-dark .tt-row .tt-dur { display: none; }
+  body.theme-dark .tt-axis { grid-template-columns: 40px minmax(80px, 1fr) 96px; }
+}
+
+/* ---------------------------------------------------------------- 卡片内可编辑
+   状态胶囊点一下循环切换；证据与缺什么点进去就能改，失焦写回表格。 */
+
+body.theme-dark .pos-card .pc-idx {
+  margin-left: auto;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: #4F4F4B;
+  font-variant-numeric: tabular-nums;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+}
+
+/* 状态胶囊变成按钮：看起来一样，但可点、有 hover */
+body.theme-dark .pos-card .st-btn {
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+body.theme-dark .pos-card .st-btn:hover {
+  background: rgba(255, 255, 255, 0.07);
+  transform: translateY(-1px);
+}
+
+body.theme-dark .pos-card .st-btn:active { transform: translateY(0); }
+
+/* 可编辑字段：平时看不出，hover 才给一条虚线提示 */
+body.theme-dark .pos-card [contenteditable="true"] {
+  display: inline-block;
+  min-width: 60px;
+  border-radius: 4px;
+  padding: 1px 5px;
+  margin-left: -5px;
+  outline: none;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+body.theme-dark .pos-card [contenteditable="true"]:hover {
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.22);
+}
+
+body.theme-dark .pos-card [contenteditable="true"]:focus {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+  color: #F5F5F3;
+}
+
+/* 卡片顶部的高光条：液态玻璃的关键特征，一条 1px 的亮边 */
+body.theme-dark .pos-card::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 18px; right: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.42), transparent);
+  pointer-events: none;
+}
+
+/* 叠在后面的卡片：稍微压暗并模糊边缘，做出"玻璃片叠在一起"的层次 */
+/* 后面的卡片不再叠模糊（那会让内容透出来糊成一片），
+   而是靠「前面不透明 + 只露 46px 顶边」形成层次 */
+body.theme-dark .pos-card .pc-next,
+body.theme-dark .pos-card .pc-rows { pointer-events: auto; }
+
+/* ---------------------------------------------------------------- 液态玻璃的背景
+   backdrop-filter 只有在「背后有东西」时才看得见。纯黑底上 blur 等于没做，
+   所以舞台里放两团大范围的低饱和光斑：卡片 blur 之后透出淡淡的冷暖过渡，
+   玻璃质感才成立。透明度压得很低，不破坏整体的克制。 */
+
+body.theme-dark .pos-deck::before {
+  content: "";
+  position: absolute;
+  inset: -8% -6%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 44% at 22% 26%, rgba(56, 189, 248, 0.20), transparent 72%),
+    radial-gradient(42% 48% at 78% 62%, rgba(147, 112, 244, 0.16), transparent 72%),
+    radial-gradient(36% 40% at 58% 88%, rgba(45, 212, 191, 0.12), transparent 74%);
+  filter: blur(48px) saturate(130%);
+}
+
+body.theme-dark .pos-deck > .pos-card { z-index: 1; }
+
+/* 露出的层高一点，让后面的卡片能露出序号那一行 */
+
+/* ---------------------------------------------------------------- 回到顶部
+   滚过一屏后从右下淡入；48px 圆；hover 轻微上浮；点击 500ms 缓动滚回。 */
+
+body.theme-dark .to-top {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  /* 液态玻璃：半透明白渐变 + 强模糊 + 顶部内高光 + 底部厚度暗边 */
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  /* 深玻璃：底色给足不透明度，玻璃感靠内高光 + 顶部弧形 + 细边；
+     backdrop-filter 只做加强，禁用 GPU 时也不会变成透明 */
+  background:
+    radial-gradient(60% 46% at 50% 0%, rgba(255,255,255,0.20), transparent 72%),
+    linear-gradient(162deg, rgba(52,52,58,0.96), rgba(26,26,30,0.98));
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  color: #FDFDFB;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1.5px 1px rgba(0, 0, 0, 0.45),
+    0 10px 28px -14px rgba(0, 0, 0, 0.9);
+  cursor: pointer;
+  z-index: 350;
+
+  /* 默认不可见、不可点，且略微下沉，淡入时是"浮上来"的感觉 */
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+  pointer-events: none;
+  transition:
+    opacity 0.28s ease,
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+body.theme-dark .to-top.is-on {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+
+body.theme-dark .to-top:hover {
+  transform: translateY(-3px) scale(1);
+  background: linear-gradient(158deg, rgba(255,255,255,0.30), rgba(255,255,255,0.10) 52%, rgba(255,255,255,0.16));
+  border-color: rgba(255, 255, 255, 0.50);
+  color: #FFFFFF;
+}
+
+body.theme-dark .to-top:active {
+  transform: translateY(-1px) scale(0.97);
+}
+
+body.theme-dark .to-top:focus-visible {
+  outline: 1px solid rgba(255, 255, 255, 0.45);
+  outline-offset: 3px;
+}
+
+body.theme-dark .to-top svg { display: block; }
+
+/* 窄屏：贴得更近一点，别压住内容 */
+@media (max-width: 720px) {
+  body.theme-dark .to-top {
+    right: 16px;
+    bottom: 84px;      /* 让开底部的 tabbar */
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* 液态玻璃的顶部弧形高光：模拟光落在玻璃上表面 */
+body.theme-dark .to-top::before {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 22%;
+  right: 22%;
+  height: 46%;
+  border-radius: 50%;
+  background: radial-gradient(52% 100% at 50% 0%, rgba(255, 255, 255, 0.30), transparent 72%);
+  pointer-events: none;
+}
+
+/* 图标浮在弧形高光之上 */
+body.theme-dark .to-top svg {
+  position: relative;
+  z-index: 2;
+}
+
+/* ================================================================ 定位卡片：编辑态（深色）
+   卡片在深色主题下是固定高度 + 玻璃质感；进入编辑态要放开高度，否则输入框会被裁掉。 */
+body.theme-dark .pos-card.is-editing {
+  height: auto;
+  min-height: 386px;
+  overflow: visible;
+  cursor: default;
+}
+body.theme-dark .pos-card.is-editing .pc-claim:hover,
+body.theme-dark .pos-card.is-editing .pc-field:hover { background: none; box-shadow: none; }
+body.theme-dark .pos-card .pc-dirty {
+  color: #C8B98C;
+  border-color: rgba(200, 185, 140, 0.42);
+}
+body.theme-dark .pos-card .pc-input {
+  color: #F5F5F3;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+body.theme-dark .pos-card .pc-input:focus { border-color: rgba(255, 255, 255, 0.5); }
+body.theme-dark .pos-card .pc-editbar { border-top-color: rgba(255, 255, 255, 0.16); }
+body.theme-dark .pos-card .pc-err { color: #D08C8C; }
+body.theme-dark .pos-card .pc-save { background: rgba(255, 255, 255, 0.14); }
+body.theme-dark .pos-card.is-warn { box-shadow: 0 0 0 2px rgba(208, 140, 140, 0.8), 0 28px 60px -26px rgba(0, 0, 0, 0.95); }
+body.theme-dark .pos-card .pc-idx { color: #6E6E69; }
+
+body.theme-dark .ai-impact { color: #B8B2A6; }
+body.theme-dark .ai-impact b { color: #E8D9B5; }
+body.theme-dark .ai-diff .ai-actions button.ghost { color: #B8B2A6; border-color: rgba(255, 255, 255, 0.22); }
+body.theme-dark .ai-diff .ai-diff-h { color: #E8D9B5; }
+body.theme-dark .ai-bridge { border-color: rgba(200, 185, 140, 0.55); color: #E8D9B5; }
+body.theme-dark .ai-bridge:hover { background: rgba(200, 185, 140, 0.12); }
+body.theme-dark .ai-src-chip.is-link:hover { background: rgba(255, 255, 255, 0.10); }
+body.theme-dark .ai-src-chip.is-nosrc { color: #6E6E69; }

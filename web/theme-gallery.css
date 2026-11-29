@@ -1,0 +1,833 @@
+/* ================================================================
+   先手 · 画廊版主题（gallery）
+   ----------------------------------------------------------------
+   视觉参考：素马设计作品页（sumaart /works）
+   设计语言：纯黑底 · 无彩色强调 · 1px 细线 · 超大标题 · 胶囊控件 · 大留白
+
+   实现方式：与 theme-dark.css 同权覆盖，只改视觉，不动 DOM 与功能。
+   加载顺序放在 theme-dark.css 之后即可整体换皮。
+   ================================================================ */
+
+body.theme-dark {
+  --paper: #0A0A0B;
+  --surface: #0F0F10;
+  --surface-2: #141416;
+  --ink: #F5F5F3;
+  --ink-2: #D8D8D4;
+  --muted: #8A8A85;
+  --faint: #5E5E59;
+  --seal: #F5F5F3;
+  --seal-tint: rgba(245, 245, 243, 0.06);
+  --ok: #C9C9C3;
+  --warn: #B8A98A;
+  --rule: rgba(255, 255, 255, 0.14);
+  --rule-soft: rgba(255, 255, 255, 0.07);
+  --rule-strong: rgba(255, 255, 255, 0.28);
+
+  background: #0A0A0B;
+  color: #C8C8C3;
+  font-family: "Helvetica Neue", "Microsoft YaHei", Arial, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+/* 去掉原来的渐变网格与噪点，回到纯黑 */
+body.theme-dark::before,
+body.theme-dark::after {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- 顶部导航
+   参考站是「整条胶囊」：黑底、白字、圆角、悬浮在页面顶部、内嵌在留白里。
+   原来是右上角三个独立小胶囊，这里改成一条。 */
+
+body.theme-dark .topbar {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 18px 0 0 !important;
+  position: fixed !important;
+  top: 0; left: 0; right: 0;
+  z-index: 400;
+}
+
+body.theme-dark .topbar {
+  width: calc(100% - 48px);
+  max-width: 1180px;
+  margin: 18px auto 0 !important;
+  left: 24px; right: 24px;
+  background: var(--surface, #131315);
+  border-radius: 999px;
+  padding: 13px 24px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 20px 44px rgba(0, 0, 0, 0.6);
+}
+
+body.theme-dark .brand {
+  font-size: 19px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em !important;
+  color: var(--seal, #F5F5F3) !important;
+  text-transform: none;
+}
+
+body.theme-dark .brand svg { display: none; }
+body.theme-dark .brand { background: transparent !important; border: 0 !important; padding: 0 !important; }
+
+/* 页签：无背景、无边框，只用字重与颜色区分 */
+body.theme-dark .tabbar,
+body.theme-dark .tabs {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  display: flex;
+  gap: 30px;
+  padding: 0 !important;
+  position: static !important;
+}
+
+/* 页签做成三枚独立胶囊：未选中是细线，选中反白（和主按钮同一套语言） */
+body.theme-dark .tabs,
+body.theme-dark .tabbar {
+  display: flex;
+  gap: 8px;
+}
+
+body.theme-dark .tab,
+body.theme-dark .tabbar .tab {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 999px !important;
+  color: var(--muted, #8A8A85) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding: 7px 17px !important;
+  letter-spacing: 0.03em;
+  line-height: 1 !important;
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+}
+
+body.theme-dark .tab:hover { color: var(--ink-2, #D8D8D4) !important; }
+
+body.theme-dark .tab.on,
+body.theme-dark .tab.is-on,
+body.theme-dark .tab[aria-selected="true"] {
+  background: var(--seal, #F5F5F3) !important;
+  border-color: var(--seal, #F5F5F3) !important;
+  color: var(--surface-2, #141416) !important;
+  font-weight: 600 !important;
+}
+
+body.theme-dark .tab:hover {
+  border-color: rgba(255, 255, 255, 0.34) !important;
+  color: var(--ink, #F0F0EC) !important;
+}
+
+body.theme-dark .tab.on:hover { color: var(--surface-2, #141416) !important; }
+
+/* 页签上的英文小标（如果有）走等宽小写 */
+body.theme-dark .tab::after {
+  content: none;
+}
+
+/* ---------------------------------------------------------------- 版心与节奏 */
+
+body.theme-dark .page,
+body.theme-dark main {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 104px 24px 120px !important;
+}
+
+/* ---------------------------------------------------------------- 标题层级
+   参考站的核心：标题极大、字重极粗、字距收紧；正文很小、灰色。 */
+
+body.theme-dark h1,
+body.theme-dark .hero-title {
+  font-size: 62px !important;
+  line-height: 1.06 !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.035em !important;
+  color: var(--seal, #F5F5F3) !important;
+  margin: 26px 0 18px !important;
+}
+
+body.theme-dark h2,
+body.theme-dark .vtitle {
+  font-size: 30px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--seal, #F5F5F3) !important;
+}
+
+body.theme-dark h3 {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  color: var(--ink, #E8E8E4) !important;
+}
+
+/* 顶部那枚「本周 · 我该先做什么」小胶囊：改成参考站的元信息条 */
+body.theme-dark .hero-meta,
+body.theme-dark .meta-pill {
+  background: transparent !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px;
+  color: var(--muted, #8A8A85) !important;
+  font-size: 12.5px !important;
+  padding: 6px 14px !important;
+  letter-spacing: 0.04em;
+}
+
+/* 顶部那行元信息：小字、细线、无填充 */
+body.theme-dark .kicker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px !important;
+  color: var(--faint, #5E5E59) !important;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px !important;
+}
+
+body.theme-dark .kicker .clock { color: var(--faint, #4A4A46) !important; }
+
+body.theme-dark .kicker .ics {
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+  padding: 6px 14px !important;
+  color: var(--ink-2, #C8C8C3) !important;
+  text-decoration: none !important;
+  letter-spacing: 0.02em;
+}
+
+body.theme-dark .kicker .ics:hover { border-color: var(--rule-strong) !important; color: var(--seal, #F5F5F3) !important; }
+
+/* ---------------------------------------------------------------- 卡片：去玻璃拟态，改 1px 细线
+   参考站没有阴影和毛玻璃，全部是细线 + 纯色块。 */
+
+body.theme-dark .ready-card,
+body.theme-dark .today-card,
+body.theme-dark .ov-card,
+body.theme-dark .density,
+body.theme-dark .overview,
+body.theme-dark .talk,
+body.theme-dark .rules,
+body.theme-dark .lsec {
+  background: transparent !important;
+  border: 1px solid var(--rule-soft) !important;
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 26px 26px !important;
+}
+
+/* 今天这件：参考站的做法是「大标题 + 细线 + 元信息一行」 */
+body.theme-dark .today-card {
+  border-left: 1px solid var(--rule-strong) !important;
+  padding: 34px 30px !important;
+}
+
+body.theme-dark .today-card h2 {
+  font-size: 30px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--seal, #F5F5F3) !important;
+  margin: 8px 0 0 !important;
+}
+
+body.theme-dark .today-card .today-mark {
+  font-size: 11px !important;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--faint, #5E5E59) !important;
+  border: 1px solid var(--rule-soft);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+/* 元信息三项：小字、细线分隔、等宽数字 */
+body.theme-dark .today-card .tags,
+body.theme-dark .tags {
+  display: flex;
+  gap: 26px;
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+body.theme-dark .tags li {
+  font-size: 12.5px !important;
+  color: var(--muted, #8A8A85) !important;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .tags li b {
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4F4F4B !important;
+  margin-right: 8px;
+}
+
+/* 元信息（截止 / 依赖 / 缺口）：斜杠分隔的小字，参考站那种 */
+body.theme-dark .t-meta,
+body.theme-dark .row-meta {
+  color: var(--muted, #8A8A85) !important;
+  font-size: 12.5px !important;
+  letter-spacing: 0.05em;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 按钮：细线胶囊，无填充 */
+body.theme-dark button,
+body.theme-dark .density-btn,
+body.theme-dark .pill {
+  background: transparent !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+  color: var(--ink-2, #D8D8D4) !important;
+  font-size: 13px !important;
+  padding: 9px 20px !important;
+  box-shadow: none !important;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease;
+}
+
+body.theme-dark button:hover,
+body.theme-dark .density-btn:hover {
+  border-color: var(--rule-strong) !important;
+  color: var(--seal, #F5F5F3) !important;
+}
+
+/* 主按钮（去补定位 / 生成定位）：反白处理，参考站的强调靠黑白反转 */
+body.theme-dark .btn-primary,
+body.theme-dark button.primary,
+body.theme-dark #self-go,
+body.theme-dark #tt-go,
+body.theme-dark #rule-go {
+  background: var(--seal, #F5F5F3) !important;
+  border-color: var(--seal, #F5F5F3) !important;
+  color: var(--paper, #0A0A0B) !important;
+  font-weight: 600 !important;
+}
+
+body.theme-dark .btn-primary:hover,
+body.theme-dark #self-go:hover,
+body.theme-dark #tt-go:hover,
+body.theme-dark #rule-go:hover {
+  background: var(--seal, #FFFFFF) !important;
+  color: #000 !important;
+}
+
+/* 选中态（密度）：不再用青色填充，改成描边加粗 + 白字 */
+body.theme-dark .density-btn.is-on {
+  border-color: var(--seal, #F5F5F3) !important;
+  background: transparent !important;
+}
+
+body.theme-dark .density-btn.is-on b { color: var(--seal, #F5F5F3) !important; }
+
+/* ---------------------------------------------------------------- 表格：参考站的「左标签 / 细线」风格 */
+
+body.theme-dark table,
+body.theme-dark #pos-table {
+  border-collapse: collapse !important;
+  width: 100%;
+}
+
+body.theme-dark #pos-table thead th {
+  background: transparent !important;
+  border-bottom: 1px solid var(--rule) !important;
+  color: var(--faint, #5E5E59) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 500 !important;
+  padding: 10px 12px !important;
+  text-align: left;
+}
+
+body.theme-dark #pos-table td {
+  background: transparent !important;
+  border-bottom: 1px solid var(--rule-soft) !important;
+  color: var(--ink-2, #C8C8C3) !important;
+  font-size: 13.5px !important;
+  padding: 13px 12px !important;
+}
+
+body.theme-dark #pos-table tr:hover td { background: rgba(255, 255, 255, 0.025) !important; }
+
+/* 状态选择器也走细线 */
+body.theme-dark .stsel {
+  background: transparent !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+  color: var(--ink-2, #D8D8D4) !important;
+  font-size: 12px !important;
+  padding: 4px 12px !important;
+}
+
+/* ---------------------------------------------------------------- 状态徽标：细线小胶囊，去掉彩色底 */
+
+body.theme-dark .badge,
+body.theme-dark .flag,
+body.theme-dark [class*="tag"] {
+  background: transparent !important;
+  border: 1px solid var(--rule) !important;
+  border-radius: 999px !important;
+  color: var(--muted, #8A8A85) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.04em;
+  padding: 3px 10px !important;
+}
+
+/* 「截止时上课」这类警示徽标：保留可辨识度，但压成灰米色细线 */
+body.theme-dark .flag-warn,
+body.theme-dark .badge-warn {
+  border-color: rgba(184, 169, 138, 0.55) !important;
+  color: var(--warn, #B8A98A) !important;
+}
+
+/* ---------------------------------------------------------------- 四类定位概览：参考站的数字排版 */
+
+body.theme-dark .ov-row {
+  gap: 0 !important;
+  border-top: 1px solid var(--rule-soft);
+}
+
+body.theme-dark .ov-card {
+  border: 0 !important;
+  border-right: 1px solid var(--rule-soft) !important;
+  border-radius: 0 !important;
+  padding: 22px 20px !important;
+}
+
+body.theme-dark .ov-card:last-child { border-right: 0 !important; }
+
+body.theme-dark .ov-n {
+  font-family: "Helvetica Neue", Arial, sans-serif !important;
+  font-size: 40px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  color: var(--seal, #F5F5F3) !important;
+  line-height: 1 !important;
+}
+
+body.theme-dark .ov-card b {
+  font-size: 11px !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint, #5E5E59) !important;
+  font-weight: 500 !important;
+}
+
+body.theme-dark .ov-d { color: var(--faint, #5E5E59) !important; font-size: 12px !important; }
+
+/* ---------------------------------------------------------------- 状态行：参考站的元信息条 */
+
+body.theme-dark .counts,
+body.theme-dark .free-line,
+body.theme-dark .snapshot-note {
+  color: var(--faint, #7A7A75) !important;
+  font-size: 13.5px !important;
+  letter-spacing: 0.03em;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.9;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+body.theme-dark .counts {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.08em;
+  color: var(--ink-2, #C8C8C3) !important;
+  font-size: 14px !important;
+}
+
+/* ---------------------------------------------------------------- 记事本行：细线分隔，无卡片感 */
+
+body.theme-dark .row,
+body.theme-dark .sitem {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule-soft) !important;
+  border-radius: 0 !important;
+  padding: 22px 4px !important;
+  box-shadow: none !important;
+}
+
+body.theme-dark .row:hover,
+body.theme-dark .sitem:hover { background: rgba(255, 255, 255, 0.02) !important; }
+
+body.theme-dark .row .t,
+body.theme-dark .sitem .t {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  color: var(--ink, #F0F0EC) !important;
+}
+
+/* 完成 / 跳过 / 不做：文字链接感，不用按钮框 */
+body.theme-dark .racts button,
+body.theme-dark .row .racts button {
+  background: transparent !important;
+  border: 1px solid var(--rule-soft) !important;
+  border-radius: 999px !important;
+  color: var(--muted, #8A8A85) !important;
+  font-size: 12px !important;
+  padding: 6px 14px !important;
+}
+
+body.theme-dark .racts button:hover { color: var(--seal, #F5F5F3) !important; border-color: var(--rule-strong) !important; }
+
+/* 已完成 / 已跳过：整行压灰 + 标题划掉 */
+body.theme-dark .row.is-done,
+
+body.theme-dark .row.is-done .t { text-decoration: line-through; text-decoration-thickness: 1px; }
+
+body.theme-dark .row.is-dropped,
+body.theme-dark .row.is-skipped { opacity: 0.3; }
+
+/* 断线（被前置卡住的那条竖脊）：改成参考站的极细线 */
+body.theme-dark .row.is-blocked::before,
+body.theme-dark .row[data-blocked]::before {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.28) 0 5px,
+    transparent 5px 10px
+  ) !important;
+  width: 1px !important;
+}
+
+/* ---------------------------------------------------------------- 排程建议：斜线分隔的两段 */
+
+body.theme-dark .plan-group {
+  text-align: left !important;
+  color: var(--faint, #7A7A75) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-family: "Helvetica Neue", Arial, sans-serif;
+  margin: 30px 0 6px !important;
+}
+
+body.theme-dark .plan-item {
+  border-bottom: 1px solid var(--rule-soft) !important;
+  padding: 15px 0 !important;
+  grid-template-columns: 150px 1fr !important;
+}
+
+body.theme-dark .plan-when {
+  font-family: "Helvetica Neue", Arial, sans-serif !important;
+  font-size: 12.5px !important;
+  color: var(--muted, #8A8A85) !important;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .plan-what { font-size: 15px !important; color: var(--ink, #E8E8E4) !important; font-weight: 500; }
+body.theme-dark .plan-why { color: var(--faint, #5E5E59) !important; font-size: 12px !important; }
+
+/* ---------------------------------------------------------------- 输入区：只有下划线 */
+
+body.theme-dark textarea,
+body.theme-dark input[type="text"] {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--rule) !important;
+  border-radius: 0 !important;
+  color: var(--ink, #E8E8E4) !important;
+  font-size: 14.5px !important;
+  padding: 14px 2px !important;
+  font-family: "Helvetica Neue", "Microsoft YaHei", Arial, sans-serif;
+}
+
+body.theme-dark textarea:focus,
+body.theme-dark input:focus { border-bottom-color: var(--seal, #F5F5F3) !important; outline: none !important; }
+
+body.theme-dark textarea::placeholder,
+body.theme-dark input::placeholder { color: var(--faint, #4A4A46) !important; }
+
+/* 文件选择 / 拖拽区：虚线细框 */
+body.theme-dark .filelab,
+body.theme-dark .timetable {
+  background: transparent !important;
+  border: 1px dashed var(--rule) !important;
+  border-radius: 2px !important;
+  color: var(--muted, #8A8A85) !important;
+}
+
+body.theme-dark .timetable.drag-over { border-color: var(--seal, #F5F5F3) !important; background: rgba(255,255,255,0.03) !important; }
+
+/* ---------------------------------------------------------------- 说明文字 */
+
+body.theme-dark .note,
+body.theme-dark .talk-q,
+body.theme-dark .rules-note,
+body.theme-dark .vbar .vtitle + .note {
+  color: var(--faint, #5E5E59) !important;
+  font-size: 12.5px !important;
+  line-height: 1.85;
+  letter-spacing: 0.01em;
+}
+
+body.theme-dark .talk-q { color: var(--muted, #8A8A85) !important; font-size: 13px !important; letter-spacing: 0.08em; }
+
+/* ---------------------------------------------------------------- 页脚 */
+
+body.theme-dark footer,
+body.theme-dark .pagefoot {
+  border-top: 1px solid var(--rule-soft) !important;
+  color: var(--faint, #4A4A46) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.1em;
+  padding: 34px 0 0 !important;
+  margin-top: 80px !important;
+}
+
+/* ---------------------------------------------------------------- 滚动条 */
+
+body.theme-dark ::-webkit-scrollbar { width: 8px; height: 8px; }
+body.theme-dark ::-webkit-scrollbar-track { background: var(--paper, #0A0A0B); }
+body.theme-dark ::-webkit-scrollbar-thumb { background: #26262A; border-radius: 999px; }
+body.theme-dark ::-webkit-scrollbar-thumb:hover { background: #3A3A3F; }
+
+/* ---------------------------------------------------------------- 小屏 */
+
+@media (max-width: 900px) {
+  body.theme-dark h1, body.theme-dark .hero-title { font-size: 40px !important; }
+  body.theme-dark .page, body.theme-dark main { padding: 92px 18px 80px !important; }
+  body.theme-dark .ov-row { grid-template-columns: repeat(2, 1fr) !important; }
+  body.theme-dark .ov-card { border-right: 0 !important; border-bottom: 1px solid var(--rule-soft) !important; }
+  body.theme-dark .topbar .wrap, body.theme-dark .topbar > * { padding: 10px 16px; }
+  body.theme-dark .tabbar, body.theme-dark .tabs { gap: 18px; }
+  body.theme-dark .tab { font-size: 13px !important; }
+  body.theme-dark .plan-item { grid-template-columns: 1fr !important; }
+}
+
+/* ---------------------------------------------------------------- 压掉旧深色主题的青色残留
+   theme-dark.css 里有三处青色视觉语言，画廊版要把它们全部归零：
+   ① 今日卡片右上角那团 300px 光晕（::after）
+   ② 主按钮的实心青渐变（.racts .done）
+   ③ 各类胶囊的青色描边与发光 */
+
+body.theme-dark .today-card::after,
+body.theme-dark .today-card::before,
+body.theme-dark .hero::after,
+body.theme-dark .card-head::after {
+  content: none !important;
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: none !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+body.theme-dark .today-card {
+  background: transparent !important;
+  background-image: none !important;
+  overflow: visible !important;
+}
+
+/* 主按钮：黑白反转，不用青 */
+body.theme-dark .today-card .racts .done,
+body.theme-dark .racts .done {
+  background: var(--seal, #F5F5F3) !important;
+  background-image: none !important;
+  border: 1px solid var(--seal, #F5F5F3) !important;
+  color: var(--paper, #0A0A0B) !important;
+  font-weight: 600 !important;
+}
+
+body.theme-dark .today-card .racts .done:hover,
+body.theme-dark .racts .done:hover {
+  background: var(--seal, #FFFFFF) !important;
+  color: #000 !important;
+}
+
+/* kicker：原主题做成了胶囊，画廊版回到裸文字行 */
+body.theme-dark .kicker {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  margin: 0 0 10px !important;
+  width: 100%;
+  justify-content: flex-start;
+}
+
+body.theme-dark .kicker > span:first-child::before {
+  background: var(--seal, #F5F5F3) !important;
+  box-shadow: none !important;
+  width: 5px !important;
+  height: 5px !important;
+}
+
+body.theme-dark .kicker .clock { margin-left: 0 !important; }
+
+body.theme-dark .kicker .ics {
+  margin-left: auto !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* tags 上方那条表线去掉 */
+body.theme-dark .tags {
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+}
+
+body.theme-dark .tags li + li {
+  border-left: 0 !important;
+  padding-left: 0 !important;
+}
+
+/* 其余胶囊上可能残留的青色描边统一归零 */
+body.theme-dark .pill,
+body.theme-dark .badge,
+body.theme-dark .meta-pill {
+  border-color: var(--rule) !important;
+  color: var(--muted, #8A8A85) !important;
+  background: transparent !important;
+}
+
+/* 引导卡：更淡，只留一条左线 */
+body.theme-dark .ready-card {
+  border: 0 !important;
+  border-left: 1px solid var(--rule-strong) !important;
+  border-radius: 0 !important;
+  padding: 20px 0 20px 22px !important;
+  background: transparent !important;
+}
+
+body.theme-dark .ready-card .ready-skip,
+body.theme-dark .ready-card button {
+  font-size: 12px !important;
+  padding: 7px 16px !important;
+}
+
+/* ---------------------------------------------------------------- 最后一层：去掉块级边框
+   参考站的核心不是"卡片描边"，而是**留白 + 细线分隔**。
+   所以这里把每块的四面边框拆掉，只保留一个方向的分隔线。 */
+
+body.theme-dark .today-card,
+body.theme-dark .lsec,
+body.theme-dark .talk,
+body.theme-dark .rules,
+body.theme-dark .overview,
+body.theme-dark .density {
+  border: 0 !important;
+  border-top: 1px solid var(--rule-soft) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  padding: 32px 0 !important;
+}
+
+body.theme-dark .today-card {
+  border-top: 1px solid var(--rule) !important;
+  padding: 44px 0 40px !important;
+}
+
+/* 「今天」标记：细线小胶囊，不反白 */
+body.theme-dark .today-mark {
+  background: transparent !important;
+  background-image: none !important;
+  border: 1px solid var(--rule) !important;
+  color: var(--muted, #8A8A85) !important;
+  font-size: 10.5px !important;
+  letter-spacing: 0.18em;
+  padding: 4px 11px !important;
+  border-radius: 999px !important;
+}
+
+/* 元信息那行右边那个括号状残留：清掉 */
+body.theme-dark .tags::before,
+body.theme-dark .tags::after,
+body.theme-dark .today-card .tags::before,
+body.theme-dark .today-card .tags::after {
+  display: none !important;
+  content: none !important;
+  border: 0 !important;
+}
+
+/* 导航胶囊：在纯黑上要能看出边界 */
+body.theme-dark .topbar {
+  background: #161618 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* 各块内的三级小标题：加一点上间距，靠留白分组 */
+body.theme-dark .lsec > h3,
+body.theme-dark .lsec .vtitle,
+body.theme-dark #page-notebook > h3 {
+  margin-top: 40px !important;
+  margin-bottom: 18px !important;
+  padding-top: 20px !important;
+  border-top: 1px solid var(--rule-soft) !important;
+  font-size: 26px !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* 文字说明块：从边框改成左侧细线引用 */
+body.theme-dark .anchor-note,
+body.theme-dark .why,
+body.theme-dark [class*="note-block"] {
+  border: 0 !important;
+  border-left: 1px solid var(--rule-strong) !important;
+  padding: 4px 0 4px 20px !important;
+  background: transparent !important;
+}
+
+/* 表格与行：只留横线 */
+body.theme-dark #pos-table th,
+body.theme-dark #pos-table td {
+  border-left: 0 !important;
+  border-right: 0 !important;
+}
+
+/* 页面底部留更多白 */
+body.theme-dark .page,
+body.theme-dark main {
+  padding-bottom: 160px !important;
+}
+
+/* 今日面板里的装饰元素一律裁掉（旧主题的圆与光都在这里） */
+body.theme-dark .hero,
+body.theme-dark .today-card,
+body.theme-dark #layer-1 {
+  overflow: hidden !important;
+}
+
+/* 若还有描边状装饰，只留文字 */
+body.theme-dark .today-card [aria-hidden="true"] {
+  display: none !important;
+}
+
+/* 元信息标签：旧主题里每个 li 是带圆角边框的胶囊，画廊版只留文字 */
+body.theme-dark .tags li {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+
+body.theme-dark .tags li::before,
+body.theme-dark .tags li::after {
+  content: none !important;
+  display: none !important;
+}

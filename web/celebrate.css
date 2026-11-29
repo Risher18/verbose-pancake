@@ -1,0 +1,120 @@
+/* ============================================================================
+   先手 · 完成庆祝（彩带 + 成就卡）
+   ----------------------------------------------------------------------------
+   · #celebrate-mask 是整屏覆盖层，里面一张 canvas 成就卡（900×1260 画布，
+     在页面上按 360~420px 显示），点「保存图片」导出的就是它本身 —— 所见即所得；
+   · #celebrate-confetti 是另一张全屏 canvas，只画彩带，pointer-events: none；
+   · 动画尊重 prefers-reduced-motion：关掉动效时彩带直接不画。
+   ========================================================================== */
+
+.cmask {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 20%, rgba(24, 30, 44, 0.72), rgba(4, 6, 10, 0.92));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.cmask[hidden] { display: none; }
+
+#celebrate-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 1401;
+  pointer-events: none;
+}
+
+.ccard {
+  position: relative;
+  z-index: 1402;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  max-height: calc(100vh - 40px);
+  animation: cpop 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+@keyframes cpop {
+  from { transform: translateY(16px) scale(0.96); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+#celebrate-canvas {
+  display: block;
+  width: min(392px, calc(100vw - 56px));
+  height: auto;
+  border-radius: 20px;
+  box-shadow: 0 30px 80px -28px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.cacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  max-width: 460px;
+}
+
+.cacts button {
+  font: inherit;
+  font-size: 12.5px;
+  padding: 8px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8eef6;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.cacts button:hover { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.4); }
+.cacts button:active { transform: scale(0.98); }
+.cacts button.primary {
+  background: var(--accent, #22d3ee);
+  border-color: transparent;
+  color: #04141a;
+  font-weight: 600;
+}
+.cacts button.primary:hover { filter: brightness(1.08); }
+.cacts button:focus-visible { outline: 2px solid var(--accent, #22d3ee); outline-offset: 2px; }
+
+.cmsg {
+  min-height: 18px;
+  font-size: 11.5px;
+  color: #9aa6b6;
+  text-align: center;
+  max-width: 460px;
+  line-height: 1.6;
+}
+
+.cmsg.ok { color: #34d399; }
+.cmask .cskip {
+  font-size: 11px;
+  color: #7c8899;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 设置里那条开关 */
+.sp-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--ink-2, #b7c2d0);
+  cursor: pointer;
+}
+.sp-check input { width: 15px; height: 15px; accent-color: var(--accent, #22d3ee); }
+
+@media (max-width: 480px) {
+  .cmask { padding: 12px; }
+  #celebrate-canvas { width: calc(100vw - 36px); }
+  .cacts button { padding: 7px 12px; font-size: 12px; }
+}

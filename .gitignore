@@ -1,0 +1,26 @@
+﻿__pycache__/
+*.py[cod]
+# 运行期状态：每次访问都会变
+data/marks.json
+data/changelog.json
+data/journal.json
+data/decisions.json
+data/overrides.json
+data/settings.json
+data/agent_events.json
+data/proactive_budget.json
+data/gaps.json
+data/followups.json
+data/understanding.json
+data/perception.json
+data/schedule.json
+data/identity*.json
+data/habit_log.json
+data/notifications.json
+data/合并前-*/
+out/
+config.local.json
+config.json
+
+# 多人演示运行时生成的实例目录
+_demo_sessions/

@@ -1,0 +1,20 @@
+﻿# Render 部署描述：一个 Python Web 服务（内含 N 个实例 + 一个 cookie 分流口）
+services:
+  - type: web
+    name: xianzuo
+    runtime: python
+    plan: free
+    buildCommand: "true"
+    startCommand: "sh start.sh"
+    envVars:
+      - key: PYTHONIOENCODING
+        value: utf-8
+      - key: XIANZUO_INSTANCES
+        value: "4"
+      # 模型：llmconfig 要求「地址 + 密钥」同时存在才会启用
+      - key: XIANZUO_LLM_ENDPOINT
+        value: https://api.deepseek.com/v1
+      - key: XIANZUO_LLM_MODEL
+        value: deepseek-flash
+      - key: XIANZUO_LLM_KEY
+        sync: false        # 部署时在面板里填，绝不进仓库

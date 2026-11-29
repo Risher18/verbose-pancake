@@ -1,0 +1,2 @@
+﻿# 先手是零第三方依赖的 Python 项目，这里故意留空。
+# 保留文件是为了让多数平台默认的 `pip install -r requirements.txt` 不报错。

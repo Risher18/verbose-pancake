@@ -1,0 +1,390 @@
+/* ================================================================
+   搜索条 + 时间范围选择器 + 树形结果
+   ----------------------------------------------------------------
+   视觉沿用整页的语言：细线、胶囊、等宽数字、无彩色（除选中态）。
+   时间选择器结构：左边快捷范围，右边月历，点两下选起止。
+   ================================================================ */
+
+body.theme-dark .sbar {
+  position: relative;
+  margin: 0 0 6px;
+  z-index: 60;
+}
+
+/* ---------------------------------------------------------------- 主条 */
+
+body.theme-dark .sbar-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 6px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.035);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+body.theme-dark .sbar-main:focus-within {
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+body.theme-dark .sbar-ico { color: #6E6E69; flex: 0 0 auto; }
+
+body.theme-dark .sbar-main input[type="search"] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: #F0F0EC;
+  font-size: 13.5px;
+  font-family: inherit;
+  letter-spacing: 0.01em;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+body.theme-dark .sbar-main input[type="search"]::placeholder { color: #5A5A56; }
+body.theme-dark .sbar-main input[type="search"]::-webkit-search-cancel-button { display: none; }
+
+/* 时间范围按钮 */
+body.theme-dark .sbar-date {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: transparent;
+  color: #8E8E88;
+  font-size: 12px;
+  font-family: inherit;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+body.theme-dark .sbar-date:hover {
+  color: #F0F0EC;
+  border-color: rgba(255, 255, 255, 0.30);
+}
+
+body.theme-dark .sbar-date.is-set {
+  color: #141416;
+  background: #F5F5F3;
+  border-color: #F5F5F3;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .sbar-caret { font-size: 10px; opacity: 0.7; }
+
+/* ---------------------------------------------------------------- 时间面板 */
+
+body.theme-dark .sbar-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 480px;
+  max-width: calc(100vw - 48px);
+  display: grid;
+  grid-template-columns: 132px 1fr;
+  gap: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  background: rgba(22, 22, 26, 0.97);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+/* 左：快捷范围 */
+body.theme-dark .sbar-quick {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 8px;
+  border-right: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+body.theme-dark .sbar-q {
+  text-align: left;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #A8A8A2;
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+body.theme-dark .sbar-q:hover { background: rgba(255, 255, 255, 0.07); color: #F5F5F3; }
+body.theme-dark .sbar-q:last-child { color: #7A7A75; margin-top: auto; }
+
+/* 右：月历 */
+body.theme-dark .sbar-cal { padding: 12px 12px 14px; min-width: 0; }
+
+body.theme-dark .sbar-cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+body.theme-dark .sbar-cal-title {
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+  color: #D8D8D2;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .sbar-nav {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8E8E88;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+body.theme-dark .sbar-nav:hover { background: rgba(255, 255, 255, 0.08); color: #F5F5F3; }
+
+body.theme-dark .sbar-cal-grid {
+  display: grid;
+  /* minmax(0,1fr)：不让 1fr 被内容撑破，否则第 6、7 列会被 overflow 裁掉。
+     gap 必须是 0 —— 有缝的话区间跨行时每格之间会断开，连不成一条。 */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0;
+}
+
+body.theme-dark .sbar-dow {
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #4F4F4B;
+  padding-bottom: 4px;
+}
+
+body.theme-dark .sbar-cell {
+  position: relative;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #A8A8A2;
+  font-size: 12px;
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+body.theme-dark .sbar-cell:hover { background: rgba(255, 255, 255, 0.09); color: #F5F5F3; }
+/* 没被选中的格子留 1px 透明边，视觉上仍有分隔，但不影响选中段连成一条 */
+body.theme-dark .sbar-cell:not(.is-in) { border-radius: 8px; }
+body.theme-dark .sbar-cell.is-empty { pointer-events: none; }
+body.theme-dark .sbar-cell.is-today { color: #F5F5F3; font-weight: 600; }
+body.theme-dark .sbar-cell.is-today::after {
+  content: "";
+  position: absolute;
+  left: 50%; bottom: 5px;
+  width: 3px; height: 3px;
+  margin-left: -1.5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+/* 区间连成一条：中间无圆角，首尾只圆外侧；端点整格反白，数字一定看得见 */
+body.theme-dark .sbar-cal-grid .sbar-cell {
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+body.theme-dark .sbar-cell.is-in {
+  background: rgba(255, 255, 255, 0.24) !important;
+  color: #FFFFFF !important;
+  border-radius: 0 !important;
+}
+
+body.theme-dark .sbar-cell.is-from { border-radius: 999px 0 0 999px !important; }
+body.theme-dark .sbar-cell.is-to { border-radius: 0 999px 999px 0 !important; }
+body.theme-dark .sbar-cell.is-single,
+body.theme-dark .sbar-cell.is-from.is-to { border-radius: 999px !important; }
+
+body.theme-dark .sbar-cell.is-from,
+body.theme-dark .sbar-cell.is-to {
+  background: #F5F5F3 !important;
+  color: #141416 !important;
+  font-weight: 700 !important;
+}
+
+/* 起点锚标记：选了起点、还没选终点时，起点保持高亮 */
+body.theme-dark .sbar-cell.is-anchor:not(.is-from):not(.is-to) {
+  background: rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+}
+
+/* ---------------------------------------------------------------- 树形结果 */
+
+body.theme-dark .sbar-tree {
+  margin-top: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.022);
+  overflow: hidden;
+}
+
+body.theme-dark .sbar-sum {
+  padding: 11px 16px;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: #6E6E69;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .sbar-sum b { color: #F5F5F3; font-weight: 600; }
+
+body.theme-dark .sbar-empty {
+  padding: 22px 16px;
+  font-size: 12.5px;
+  color: #6E6E69;
+  text-align: center;
+}
+
+body.theme-dark .sbar-group { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+body.theme-dark .sbar-group:last-child { border-bottom: 0; }
+
+body.theme-dark .sbar-gh {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 11px 16px;
+  border: 0;
+  background: transparent;
+  color: #8E8E88;
+  font-size: 12px;
+  font-family: inherit;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+body.theme-dark .sbar-gh:hover { color: #F0F0EC; background: rgba(255, 255, 255, 0.035); }
+
+body.theme-dark .sbar-caret2 { font-size: 9px; color: #4F4F4B; width: 10px; }
+body.theme-dark .sbar-gn { flex: 1 1 auto; }
+body.theme-dark .sbar-gc {
+  font-size: 10.5px;
+  color: #5A5A56;
+  font-variant-numeric: tabular-nums;
+}
+
+body.theme-dark .sbar-group.is-collapsed .sbar-gb { display: none; }
+
+body.theme-dark .sbar-gb { padding: 0 8px 8px; }
+
+body.theme-dark .sbar-item {
+  display: grid;
+  grid-template-columns: 6px 1fr;
+  gap: 3px 10px;
+  width: 100%;
+  padding: 9px 10px 9px 22px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+body.theme-dark .sbar-item:hover { background: rgba(255, 255, 255, 0.06); }
+
+body.theme-dark .sbar-dot {
+  width: 4px;
+  height: 4px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: #F5F5F3;
+}
+
+body.theme-dark .sbar-dot.is-ref { background: #5A5A56; }
+
+body.theme-dark .sbar-t {
+  font-size: 13px;
+  color: #E4E4DE;
+  line-height: 1.5;
+}
+
+body.theme-dark .sbar-sub {
+  grid-column: 2;
+  font-size: 11.5px;
+  color: #6E6E69;
+  line-height: 1.6;
+}
+
+body.theme-dark .sbar-tree mark {
+  background: rgba(245, 245, 243, 0.22);
+  color: #FFFFFF;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+/* 跳到条目后闪一下 */
+body.theme-dark .is-flash {
+  animation: sbar-flash 1.6s ease-out;
+}
+
+@keyframes sbar-flash {
+  0% { background-color: rgba(245, 245, 243, 0.16); }
+  100% { background-color: transparent; }
+}
+
+/* ---------------------------------------------------------------- 窄屏 */
+
+@media (max-width: 720px) {
+  body.theme-dark .sbar-main { height: 42px; padding-left: 12px; }
+  body.theme-dark .sbar-date { height: 30px; padding: 0 10px; font-size: 11px; }
+  body.theme-dark .sbar-panel {
+    width: calc(100vw - 32px);
+    right: auto;
+    left: 0;
+    grid-template-columns: 1fr;
+  }
+  body.theme-dark .sbar-quick {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    padding: 8px;
+  }
+  body.theme-dark .sbar-q { padding: 6px 10px; font-size: 11.5px; }
+  body.theme-dark .sbar-q:last-child { margin-top: 0; }
+  body.theme-dark .sbar-cell { height: 28px; font-size: 11.5px; }
+}
+
+/* [hidden] 的 display:none 会被显式 display 覆盖，必须显式压回去 */
+body.theme-dark .sbar-panel[hidden],
+body.theme-dark .sbar-tree[hidden] {
+  display: none !important;
+}
+
+/* 正在选（已点起点、还没点终点）：预览段略暗，和已确定区分 */
+body.theme-dark #sbar-cal.is-picking .sbar-cell.is-in {
+  background: rgba(255, 255, 255, 0.19);
+}

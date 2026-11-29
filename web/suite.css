@@ -1,0 +1,11 @@
+/* suite-accent 1.14 */
+/* The default theme shares a few accent colors with 拾光. */
+html:not([data-theme]) body.theme-dark .topbar .brand svg { color:#c4ddca; }
+html:not([data-theme]) body.theme-dark .topbar .tab.on { color:#dcece0; }
+html:not([data-theme]) body.theme-dark #ai-ball {
+  background:radial-gradient(circle at 34% 28%,#4b7c67,#203e34 68%,#182e29);
+  border-color:#7c9e8e;
+}
+html:not([data-theme]) body.theme-dark #ai-ball .spark {
+  background:conic-gradient(from 210deg,#d4b77b,#f4e6bd 38%,#e2f0e5 60%,#9fbfad 83%,#d4b77b);
+}

@@ -1,0 +1,687 @@
+/* ================================================================
+   先手 · 版式层（layout）
+   ----------------------------------------------------------------
+   解决的问题：原来记事本页 10 个板块沿一条竖线平铺，一屏半看不到行动列表。
+   这里只做两件事：
+     ① 两栏结构：左栏只有「要做的事」，右栏收全部「凭什么 / 补充信息」
+     ② 折叠：右栏每个板块默认收起，标题可点开
+
+   底色也从纯黑换成石墨灰（#141416），比纯黑透气，又不至于发灰。
+   与 theme-gallery.css 叠加使用，加载顺序在其后。
+   ================================================================ */
+
+/* ---------------------------------------------------------------- 底色：石墨灰，不用纯黑 */
+
+body.theme-dark {
+  /* 底色与面色交给 token（theme-dark → theme-gallery → 主题预设依次定义），
+     这里只负责「用起来」，不再重定义，否则切主题整页不变色。 */
+  background: var(--paper, #141416);
+}
+
+/* 一层极淡的空气感：顶部微亮，底部沉下去，避免"死黑" */
+body.theme-dark::before {
+  content: "" !important;
+  display: block !important;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 60% at 50% -10%, rgba(255, 255, 255, 0.045), transparent 70%),
+    radial-gradient(80% 50% at 85% 10%, rgba(120, 140, 170, 0.05), transparent 70%);
+}
+
+body.theme-dark::after { display: none !important; }
+
+/* ---------------------------------------------------------------- 版心与栅格 */
+
+body.theme-dark .page,
+body.theme-dark main {
+  position: relative;
+  z-index: 1;
+  max-width: 1240px !important;
+  padding: 126px 28px 120px !important;
+}
+
+/* 记事本页：两栏 */
+body.theme-dark #page-notebook .layer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 0 56px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+body.theme-dark .col-main { grid-column: 1; min-width: 0; }
+body.theme-dark .col-side {
+  grid-column: 2;
+  position: sticky;
+  top: 96px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* 右栏滚动条收细 */
+body.theme-dark .col-side::-webkit-scrollbar { width: 4px; }
+body.theme-dark .col-side::-webkit-scrollbar-thumb { background: #2E2E33; border-radius: 999px; }
+
+/* ---------------------------------------------------------------- 页头：标题 + 一行状态
+   原来三行小字（counts / free-line / snapshot）收进 vbar，只占一行高度。 */
+
+body.theme-dark .vbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  border-bottom: 1px solid var(--rule) !important;
+  padding-bottom: 14px !important;
+  margin-bottom: 26px !important;
+}
+
+body.theme-dark .vbar .vtitle {
+  font-size: 32px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.03em !important;
+  color: #F5F5F3 !important;
+  flex: 0 0 auto;
+}
+
+body.theme-dark .vbar-meta {
+  display: flex;
+  gap: 18px;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+body.theme-dark .vbar-meta .counts,
+body.theme-dark .vbar-meta .free-line,
+body.theme-dark .vbar-meta .snapshot-note {
+  font-size: 11.5px !important;
+  color: #6E6E69 !important;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+body.theme-dark .vbar-meta .counts { color: #A8A8A2 !important; font-variant-numeric: tabular-nums; }
+
+/* 三行状态原本挂在 hero 末尾，搬到 vbar 之后原地隐藏 */
+body.theme-dark .hero .counts,
+body.theme-dark .hero .free-line,
+body.theme-dark .hero .snapshot-note { display: none !important; }
+
+/* 结论块（为什么这条没排进本周）：压成一条细线引用，不占大块 */
+body.theme-dark .why-late {
+  border-left: 1px solid var(--rule-strong) !important;
+  padding: 2px 0 2px 16px !important;
+  margin: 22px 0 0 !important;
+  font-size: 12.5px !important;
+  line-height: 1.75 !important;
+  color: #8E8E88 !important;
+  background: none !important;
+}
+
+body.theme-dark .why-late a { color: #D8D8D2 !important; text-decoration: none; border-bottom: 1px solid var(--rule); }
+body.theme-dark .why-late a:hover { color: #F5F5F3 !important; }
+
+/* ---------------------------------------------------------------- 左栏：泳道
+   行动列表是主角，行距放大、线更淡，别再套块。 */
+
+body.theme-dark .lane-pack { margin-top: 4px; }
+
+body.theme-dark .lane-pack > .lsec {
+  border-top: 1px solid var(--rule-soft) !important;
+  padding: 26px 0 6px !important;
+}
+
+body.theme-dark .lane-pack .lsec > h3 {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6E6E69 !important;
+  margin: 0 0 4px !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+
+/* 行动行：一行一件事，靠留白分组 */
+body.theme-dark .lane-pack .row {
+  padding: 20px 0 !important;
+  border-bottom: 1px solid var(--rule-soft) !important;
+}
+
+body.theme-dark .lane-pack .row .t {
+  font-size: 16.5px !important;
+  font-weight: 600 !important;
+  color: #F0F0EC !important;
+}
+
+body.theme-dark .lane-pack .row .row-sub,
+body.theme-dark .lane-pack .row .row-meta {
+  font-size: 12px !important;
+  color: #6E6E69 !important;
+  margin-top: 7px !important;
+}
+
+/* 行动按钮：平时极淡，hover 才明显，减少视觉噪音 */
+body.theme-dark .lane-pack .racts { margin-top: 12px; gap: 8px; display: flex; }
+
+body.theme-dark .lane-pack .racts button {
+  background: transparent !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: #6E6E69 !important;
+  font-size: 11.5px !important;
+  padding: 6px 13px !important;
+  border-radius: 999px !important;
+  opacity: 0.75;
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+body.theme-dark .lane-pack .row:hover .racts button { opacity: 1; }
+
+body.theme-dark .lane-pack .racts button:hover {
+  border-color: rgba(255, 255, 255, 0.30) !important;
+  color: #F0F0EC !important;
+}
+
+/* ---------------------------------------------------------------- 右栏：折叠板块 */
+
+body.theme-dark .col-side .lsec {
+  border: 0 !important;
+  border-top: 1px solid var(--rule-soft) !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+body.theme-dark .col-side .lsec:first-child { border-top: 0 !important; }
+
+/* 折叠标题：一行、可点、右端一个加号 */
+body.theme-dark .fold-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.1em;
+  color: #8E8E88 !important;
+  padding: 16px 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  transition: color 0.15s ease;
+}
+
+body.theme-dark .fold-h:hover { color: #F0F0EC !important; }
+
+body.theme-dark .fold-h::after {
+  content: "+";
+  font-size: 15px;
+  font-weight: 300;
+  color: #5A5A56;
+  line-height: 1;
+  transition: transform 0.2s ease, color 0.15s ease;
+}
+
+body.theme-dark .lsec.is-open > .fold-h::after {
+  content: "−";
+  color: #A8A8A2;
+}
+
+/* 折叠体：默认收起 */
+body.theme-dark .fold-b {
+  display: none;
+  padding: 2px 0 20px;
+}
+
+body.theme-dark .lsec.is-open > .fold-b { display: block; }
+
+/* 右栏正文：小一号、密一点，但信息不删 */
+body.theme-dark .col-side .fold-b,
+body.theme-dark .col-side .fold-b p,
+body.theme-dark .col-side .fold-b li,
+body.theme-dark .col-side .fold-b td,
+body.theme-dark .col-side .fold-b .note {
+  font-size: 12.5px !important;
+  line-height: 1.8 !important;
+  color: #8E8E88 !important;
+}
+
+body.theme-dark .col-side .fold-b h4,
+body.theme-dark .col-side .fold-b b { color: #D8D8D2 !important; font-weight: 600; }
+
+/* 右栏里的表格：更紧凑 */
+body.theme-dark .col-side table td,
+body.theme-dark .col-side table th {
+  padding: 9px 8px !important;
+  font-size: 12px !important;
+}
+
+/* 右栏里的排程建议：保留原来的两列结构，但缩紧 */
+body.theme-dark .col-side .plan-group { margin: 14px 0 2px !important; }
+body.theme-dark .col-side .plan-item {
+  grid-template-columns: 108px 1fr !important;
+  padding: 9px 0 !important;
+  gap: 3px 10px !important;
+}
+body.theme-dark .col-side .plan-when { font-size: 11px !important; }
+body.theme-dark .col-side .plan-what { font-size: 13px !important; }
+body.theme-dark .col-side .plan-why { font-size: 11px !important; }
+
+/* ---------------------------------------------------------------- 首屏 hero：瘦身
+   大标题保留，把引导卡与三行状态压到最小，让「今天这件」尽早出现。 */
+
+body.theme-dark .hero { padding-top: 0 !important; }
+
+body.theme-dark .hero h1 {
+  font-size: 54px !important;
+  line-height: 1.05 !important;
+  margin: 20px 0 14px !important;
+  max-width: 15em;
+}
+
+body.theme-dark .hero .sub,
+body.theme-dark .hero-sub,
+body.theme-dark .hero > p.note {
+  font-size: 13px !important;
+  color: #6E6E69 !important;
+  margin-bottom: 26px !important;
+}
+
+/* 引导卡：压成一行，不再占一个大块 */
+body.theme-dark .ready-card {
+  padding: 14px 0 14px 18px !important;
+  margin: 0 0 26px !important;
+  font-size: 12.5px !important;
+}
+
+/* 今天这件：左栏顶部，最醒目的一块 */
+body.theme-dark .today-card {
+  border-top: 1px solid var(--rule) !important;
+  padding: 34px 0 30px !important;
+}
+
+body.theme-dark .today-card h2 {
+  font-size: 34px !important;
+  line-height: 1.2 !important;
+  max-width: 22em;
+}
+
+/* 结论块（为什么这条没排进本周）：压成一条引用 */
+body.theme-dark #page-notebook .anchor-note,
+body.theme-dark #page-notebook .why-note {
+  border-left: 1px solid var(--rule-strong) !important;
+  padding: 6px 0 6px 18px !important;
+  margin: 26px 0 !important;
+  font-size: 12.5px !important;
+  color: #8E8E88 !important;
+}
+
+/* ---------------------------------------------------------------- 小屏：回到单栏 */
+
+@media (max-width: 1080px) {
+  body.theme-dark #page-notebook .layer {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0 !important;
+  }
+  /* 关键：显式把两栏都放回第 1 列，否则 grid-column:2 会撑出隐式第二列 */
+  body.theme-dark .col-main { grid-column: 1 !important; }
+  body.theme-dark .col-side {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+  body.theme-dark .col-side {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    margin-top: 40px;
+    border-top: 1px solid var(--rule);
+    padding-top: 8px;
+  }
+  body.theme-dark .hero h1 { font-size: 38px !important; }
+  body.theme-dark .today-card h2 { font-size: 26px !important; }
+  body.theme-dark .vbar { flex-direction: column; align-items: flex-start; gap: 10px; }
+  body.theme-dark .vbar-meta { justify-content: flex-start; }
+}
+
+/* ---------------------------------------------------------------- 收尾修正 */
+
+/* ① 页头三行：合成一行，只留最要紧的信息，超长省略 */
+body.theme-dark .vbar {
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+body.theme-dark .vbar-meta {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  gap: 10px;
+  overflow: hidden;
+}
+
+body.theme-dark .vbar-meta .counts { flex: 0 0 auto; }
+
+body.theme-dark .vbar-meta .free-line,
+body.theme-dark .vbar-meta .snapshot-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 42%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 中间那个圆点分隔 */
+body.theme-dark .vbar-meta .free-line::before {
+  content: "·";
+  margin-right: 10px;
+  color: #3E3E3A;
+}
+
+/* ② 栏间距收紧 */
+body.theme-dark #page-notebook .layer { gap: 0 40px; }
+
+/* ③ 右栏折叠标题：统一压到 12.5px，不管里面是 h3 还是 div */
+body.theme-dark .col-side .fold-h,
+body.theme-dark .col-side .lsec > h3,
+body.theme-dark .col-side .lsec--fold > h3 {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.1em !important;
+  color: #8E8E88 !important;
+  padding: 16px 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-transform: none;
+}
+
+/* ④ 左栏泳道标题：中文加字距 + 前置短横，做出层级 */
+body.theme-dark .lane-pack .lsec > h3 {
+  font-size: 12px !important;
+  letter-spacing: 0.22em !important;
+  color: #6E6E69 !important;
+  font-weight: 400 !important;
+  padding-left: 0 !important;
+}
+
+body.theme-dark .lane-pack .lsec > h3::before {
+  content: "— ";
+  color: #3E3E3A;
+  letter-spacing: 0;
+  margin-right: 6px;
+}
+
+/* ⑤ 行动行的按钮：默认更淡，只留「完成」有实体感 */
+body.theme-dark .lane-pack .racts button { opacity: 0.6; }
+body.theme-dark .lane-pack .racts .done {
+  opacity: 1;
+  background: #F5F5F3 !important;
+  color: #141416 !important;
+  border-color: #F5F5F3 !important;
+}
+
+/* ⑥ 今天这件：让它成为真正的视觉中心 */
+body.theme-dark .today-card {
+  padding: 30px 0 26px !important;
+  border-top: 1px solid var(--rule) !important;
+}
+
+body.theme-dark .today-card h2 { font-size: 36px !important; }
+
+body.theme-dark .today-card .racts { margin-top: 20px; display: flex; gap: 10px; }
+
+/* ⑦ 右栏 sticky 的顶边对齐导航 */
+body.theme-dark .col-side { top: 104px; }
+
+/* 页头只留两条最要紧的：件数统计 + 今天这件的状态摘要。
+   free-line 是环境说明（第几周、空档、是否扣通勤），放页头太占地方，
+   已经完整保留在 DOM 里，需要时在控制台可见；视觉上省略。 */
+body.theme-dark .vbar-meta .free-line { display: none !important; }
+
+body.theme-dark .vbar-meta .snapshot-note { max-width: 62%; }
+
+/* 泳道标题前的短横：::before 之前被 lane-pack 的规则覆盖，这里提高优先级 */
+body.theme-dark .lane-pack .lsec > h3::before,
+body.theme-dark .lane-pack > .lsec > h3::before {
+  content: "—" !important;
+  display: inline-block !important;
+  color: #3E3E3A !important;
+  margin-right: 8px !important;
+  letter-spacing: 0 !important;
+}
+
+/* ---------------------------------------------------------------- 窄屏（<= 720px）
+   两栏在这里彻底回到单栏，字号整体降一档，避免文字被裁。 */
+
+@media (max-width: 720px) {
+  body.theme-dark .page,
+  body.theme-dark main {
+    padding: 104px 16px 96px !important;
+    max-width: 100% !important;
+  }
+
+  /* 导航：胶囊变窄，页签与品牌都缩 */
+  body.theme-dark .topbar {
+    width: calc(100% - 24px) !important;
+    left: 12px; right: 12px;
+    margin: 10px auto 0 !important;
+    padding: 9px 14px !important;
+  }
+  body.theme-dark .brand { font-size: 15px !important; }
+  body.theme-dark .tabbar, body.theme-dark .tabs { gap: 14px; }
+  body.theme-dark .tab { font-size: 12.5px !important; }
+
+  /* 标题：从 54 降到 30，行高收紧 */
+  body.theme-dark h1,
+  body.theme-dark .hero h1,
+  body.theme-dark .hero-title {
+    font-size: 30px !important;
+    line-height: 1.16 !important;
+    letter-spacing: -0.02em !important;
+    max-width: 100% !important;
+    margin: 14px 0 10px !important;
+    word-break: break-word;
+  }
+
+  body.theme-dark .hero .sub,
+  body.theme-dark .hero-sub,
+  body.theme-dark .hero > p.note {
+    font-size: 12px !important;
+    margin-bottom: 18px !important;
+  }
+
+  /* 引导卡：竖排，按钮换行 */
+  body.theme-dark .ready-card {
+    padding: 12px 0 12px 14px !important;
+    font-size: 12px !important;
+  }
+  body.theme-dark .ready-card .ready-actions,
+  body.theme-dark .ready-card > div:last-child {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  body.theme-dark .ready-card button { font-size: 11.5px !important; padding: 6px 13px !important; }
+
+  /* 今天这件：标题降到 22 */
+  body.theme-dark .today-card { padding: 22px 0 20px !important; }
+  body.theme-dark .today-card h2 {
+    font-size: 22px !important;
+    line-height: 1.3 !important;
+    max-width: 100% !important;
+  }
+  body.theme-dark .today-mark { font-size: 10px !important; padding: 3px 9px !important; }
+
+  /* 元信息三项：允许换行，不挤成一条 */
+  body.theme-dark .tags {
+    flex-wrap: wrap;
+    gap: 8px 18px !important;
+    margin-top: 12px !important;
+  }
+  body.theme-dark .tags li { font-size: 11.5px !important; }
+
+  /* 按钮组：换行 */
+  body.theme-dark .racts,
+  body.theme-dark .today-card .racts { flex-wrap: wrap; gap: 8px !important; }
+  body.theme-dark .racts button { font-size: 11.5px !important; padding: 6px 13px !important; }
+
+  /* 结论块 */
+  body.theme-dark .why-late { font-size: 11.5px !important; padding-left: 12px !important; }
+
+  /* 页头：标题与状态竖排 */
+  body.theme-dark .vbar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 18px !important;
+  }
+  body.theme-dark .vbar .vtitle { font-size: 24px !important; }
+  body.theme-dark .vbar-meta {
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
+    overflow: visible !important;
+  }
+  body.theme-dark .vbar-meta .counts,
+  body.theme-dark .vbar-meta .snapshot-note {
+    font-size: 11px !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  /* 左栏行 */
+  body.theme-dark .lane-pack .row { padding: 16px 0 !important; }
+  body.theme-dark .lane-pack .row .t { font-size: 15px !important; }
+  body.theme-dark .lane-pack .row .row-sub,
+  body.theme-dark .lane-pack .row .row-meta { font-size: 11.5px !important; }
+
+  /* 右栏 */
+  body.theme-dark .col-side { margin-top: 28px; padding-top: 4px; }
+  body.theme-dark .col-side .fold-h,
+  body.theme-dark .col-side .lsec > h3 { font-size: 12px !important; padding: 14px 0 !important; }
+  body.theme-dark .col-side .fold-b,
+  body.theme-dark .col-side .fold-b p,
+  body.theme-dark .col-side .fold-b li,
+  body.theme-dark .col-side .fold-b td { font-size: 11.5px !important; }
+
+  /* 排程建议：小屏单列 */
+  body.theme-dark .col-side .plan-item {
+    grid-template-columns: 1fr !important;
+    padding: 8px 0 !important;
+  }
+
+  /* 底部 tabbar 不要压住内容 */
+  body.theme-dark .tabbar { padding: 6px 0 !important; }
+  body.theme-dark .tab i { font-size: 15px; }
+  body.theme-dark .tab span { font-size: 11px; }
+
+  /* 表格：横向可滚，不撑破页面 */
+  body.theme-dark #pos-table { display: block; overflow-x: auto; white-space: nowrap; }
+  body.theme-dark .col-side table { display: block; overflow-x: auto; }
+}
+
+/* 极窄（<= 380px）：再降一档 */
+@media (max-width: 380px) {
+  body.theme-dark .hero h1 { font-size: 26px !important; }
+  body.theme-dark .today-card h2 { font-size: 20px !important; }
+  body.theme-dark .tab { font-size: 11.5px !important; }
+}
+
+/* ================================================================
+   吸顶导航（sticky header）
+   ----------------------------------------------------------------
+   滚动前：悬浮胶囊（top 14px，高 72px，实心）
+   滚动后：贴顶（top 0，高 64px，半透明白 + 12px 毛玻璃 + 细阴影）
+   过渡 200ms；阈值 80px。
+
+   用固定高度 + flex 居中，而不是靠 padding 撑 —— 这样 72→64 的收缩
+   是真正的高度动画，文字不会跟着跳动。
+   ================================================================ */
+
+body.theme-dark .topbar {
+  position: fixed !important;
+  top: 14px !important;
+  left: 24px !important;
+  right: 24px !important;
+  width: auto !important;
+  max-width: 1180px !important;
+  height: 80px !important;
+  margin: 0 auto !important;
+  padding: 0 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: #161618 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  z-index: 400 !important;
+  transition:
+    top 0.2s ease,
+    height 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    border-radius 0.2s ease,
+    box-shadow 0.2s ease,
+    backdrop-filter 0.2s ease !important;
+}
+
+/* 吸顶态 */
+body.theme-dark .topbar.is-stuck {
+  top: 0 !important;
+  height: 64px !important;
+  /* 以前是 rgba(255,255,255,.062)：深色页上吸顶后变成一条灰带，
+     下面的内容还会从半透明里透出来，看着像“表头是灰的”。改成和页面同色的玻璃。 */
+  background: rgba(9, 12, 16, 0.92) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(150%) !important;
+  backdrop-filter: blur(12px) saturate(150%) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  border-radius: 0 0 22px 22px !important;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.08) inset,
+    0 14px 34px -20px rgba(0, 0, 0, 0.92) !important;
+}
+
+/* 吸顶时品牌与页签略缩，配合高度收缩 */
+body.theme-dark .topbar .brand {
+  transition: font-size 0.2s ease;
+}
+body.theme-dark .topbar.is-stuck .brand { font-size: 17px !important; }
+
+body.theme-dark .topbar .tab {
+  transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease,
+              padding 0.2s ease, font-size 0.2s ease;
+}
+body.theme-dark .topbar.is-stuck .tab { padding: 6px 15px !important; }
+
+/* 页面顶部留白跟着导航高度：吸顶后内容不会被压住 */
+body.theme-dark .page,
+body.theme-dark main {
+  scroll-margin-top: 80px;
+}
+
+/* 素材库标题行：右侧放「清空记录」 */
+body.theme-dark #page-board .vbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
